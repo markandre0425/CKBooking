@@ -1,0 +1,25 @@
+nohup: ignoring input
+🤖 Bot started. Listening for 'pa book', 'booking', and photo replies...
+DEBUG: Message from -1003596103567: 'test connection'
+DEBUG: Message from -1003596103567: 'bot on'
+DEBUG: Auto-Reply set to ON
+DEBUG: Photo received from chat -1003596103567
+🤖 Calling OpenClaw Agent for caption...
+✅ OpenClaw generated caption:
+Stay cozy in our chic Baguio condo, the perfect spot to enjoy the cool 19°C weather and scattered clouds! Imagine lounging with a hot drink and relaxing in style. ⚠️ Weekends are almost full, but you can still book a mid-week staycation. Secure your spot now: https://cktransientinn.tech
+✅ Posted custom photo to Facebook!
+DEBUG: Photo received from chat -1003596103567
+🤖 Calling OpenClaw Agent for caption...
+✅ OpenClaw generated caption:
+Cozy up sa CK Transient Inn, Baguio — ang chill ng ambiance at perfect ang condo for the cool 19°C weather and scattered clouds! Imagine yourself relaxing here after a day of ukay-ukay or food trip. ⚠️ Weekends are filling up fast, so check na rin ang available mid-week slots. Book your Baguio escape now: https://cktransientinn.tech
+✅ Posted custom photo to Facebook!
+DEBUG: Message from -1003596103567: 'Bot off'
+DEBUG: Auto-Reply set to OFF
+DEBUG: Message from -1003596103567: 'yes maam ground floor po meron bago po kayo pmasok sa unit 4 meron po. makikita nyo po agad pag dating nyo. infront po nung maliit na guard house dun me laundry area po'
+🔄 Forwarding reply to FB Guest 35555224877398085
+✅ Successfully forwarded message to FB Guest 35555224877398085
+DEBUG: Message from -1003596103567: 'ok po maam ingat po'
+🔄 Forwarding reply to FB Guest 35555224877398085
+✅ Successfully forwarded message to FB Guest 35555224877398085
+DEBUG: Message from -1003596103567: 'bot on'
+DEBUG: Auto-Reply set to ON
