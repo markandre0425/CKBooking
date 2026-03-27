@@ -281,7 +281,7 @@ def webhook():
                             send_fb_message(sender_id, answer)
                             
                             # E. If it's a payment query, send the QR Code
-                            if any(k in message_text.lower() for k in ["bayad", "payment", "gcash", "qr", "pay", "kano"]):
+                            if any(k in message_text.lower() for k in ["bayad", "payment", "gcash", "qr code", "how to pay", "saan magbabayad"]):
                                 qr_page_url = "https://www.cktransientinn.tech/payment.html"
                                 qr_img_url = "https://www.cktransientinn.tech/payment_qr.jpeg"
                                 send_fb_message(sender_id, f"You can view and scan our payment QR code here: {qr_page_url}")

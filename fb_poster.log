@@ -12,3 +12,20 @@ Traceback (most recent call last):
     expiry_str = datetime.fromtimestamp(pending["expiry"], manila_tz).strftime("%I:%M %p")
                                                            ^^^^^^^^^
 NameError: name 'manila_tz' is not defined
+Traceback (most recent call last):
+  File "/home/andre/CKBOOKING/fb_poster.py", line 442, in <module>
+    main_remind()
+    ~~~~~~~~~~~^^
+  File "/home/andre/CKBOOKING/fb_poster.py", line 400, in main_remind
+    expiry_str = datetime.fromtimestamp(pending["expiry"], manila_tz).strftime("%I:%M %p")
+                                                           ^^^^^^^^^
+NameError: name 'manila_tz' is not defined
+Traceback (most recent call last):
+  File "/home/andre/CKBOOKING/fb_poster.py", line 442, in <module>
+    main_remind()
+    ~~~~~~~~~~~^^
+  File "/home/andre/CKBOOKING/fb_poster.py", line 400, in main_remind
+    expiry_str = datetime.fromtimestamp(pending["expiry"], manila_tz).strftime("%I:%M %p")
+                                                           ^^^^^^^^^
+NameError: name 'manila_tz' is not defined
+Post not yet expired. Still waiting for photo.

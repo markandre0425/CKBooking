@@ -38,6 +38,7 @@ The system is now powered by **Joy**, an OpenClaw guest assistant who is platfor
 *   **Platform-Aware Pay**:
     - **🌐 Website**: She prioritizes the **Credit/Debit Card** button on the site for automated checkout.
     - **📘 Facebook**: She proactively sends your **Payment QR code** (`@[payment_qr.jpeg]`) and instructs guests to send a receipt for manual owner confirmation.
+*   **Intelligent Documentation**: She now uses **OpenClaw** to extract structured guest data and generate high-fidelity receipts and authorization forms with perfect auto-fit logic.
 *   **Learning from You**: Every time you reply to a guest via the Telegram group, Joy listens! She distills your expert answers into her memory to handle future inquiries even better.
 
 ### 5. 💬 Smart Comment Auto-Replies
@@ -45,12 +46,13 @@ The bot monitors your Facebook Page comments for keywords (pricing, "how much") 
 *   **Surprise**: If someone answers a poll, it privately sends them a secret **10% Promo Code (SECRET10)**!
 *   **Dual Response**: Public reply + Private message automation.
 
-### 6. 📅 Interactive Automated Posting
-Every morning at 9:00 AM, the bot automatically posts a fresh poll or question to your Facebook Page with:
-- **Gemini Flash-Lite AI**: Automatically analyzes your photos to write engaging, contextual captions!
-- **Live Baguio Weather** (OpenWeatherMap Sync)
-- **Live Availability & Scarcity** (🚨 Warnings if weekends are free!)
-- **Rotating Media** (Supports `.mov`, `.mp4`, `.jpg`, `.png`, `.webp`)
+### 6. 📅 Persistence-Driven Content Calendar
+The system has moved from a stateless daily poster to a **SQLite-backed content calendar** (`ck_booking.db`):
+- **Batch Generation**: `--generate-week` mode creates a full week of posts in one click.
+- **AI Feedback Loop**: The AI automatically learns from your **top 3 most engaging past posts** (Few-Shot Prompting).
+- **Holiday Context**: Automatically injects urgency messaging when Philippine long weekends are detected.
+- **Daily Scheduling**: `--daily-check` ensures scheduled posts trigger the Telegram preview flow at 9:00 AM.
+- **Analytics Monitoring**: `--fetch-analytics` pulls performance data from Facebook Graph API to inform future posts.
 
 ---
 
@@ -62,9 +64,14 @@ We've removed all "AI fluff" and now use direct, human-sounding templates for so
 ## 📂 CORE TOOLS
 
 | `fb_webhook.py` | The "Front Door" for Facebook Messenger messages & comments (PM2: `fb-bot`). |
-| `fb_poster.py` | The daily automated "Social Media Manager" for Page posts (Gemini/Weather scripts). |
+| `fb_poster.py` | The automated "Social Media Manager" with batch generation and scheduling modes. |
+| `db.py` | The SQLite interface for posts, analytics, and context tracking. |
+| `holiday_context.py` | PH holiday detection engine for tourism-driven urgency. |
 | `refactored-group-bot-enhanced.py` | The "Telegram Brain" (Handles replies-to-FB and Telegram commands). |
+| `telegram_router.py` | The "Command Center" for Telegram (AI parsing, cancellations, and financial reports). |
+| `reminders.py` | Automated guest follow-ups and daily social media posting triggers. |
 | `google_calendar_utils.py` | The unified engine for live calendar sync. |
+| `image_utils.py` | OpenClaw-powered parsing, Pydantic validation, and dynamic auto-fit image generation. |
 | `CKBookingModal.tsx` | The website frontend booking modal (React/Vite). |
 | `bookings.csv` | The critical audit log and fallback for guest bookings. |
 
