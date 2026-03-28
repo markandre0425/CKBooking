@@ -1,106 +1,76 @@
-# 🏨 CK Transient Inn - Supercharged Booking System
+# 🏨 CK Transient Inn - Industry Leader Automation System
 
-A state-of-the-art, automated booking ecosystem connecting **Facebook Messenger**, **Website Chat**, and **Telegram** with a live **Google Calendar** engine.
-
----
-
-## 📡 Modern ARCHITECTURE
-The system is now a unified communication hub:
-1. **Facebook Messenger**: Handled by `fb_webhook.py` (Port 5001).
-2. **AI Brain**: Integrated with **Dify AI** for natural, direct guest interaction.
-3. **Owner Command Center**: All guest inquiries are forwarded to your **Telegram Group**.
-4. **Live Sync**: **Google Calendar** is the absolute source of truth for availability.
+A state-of-the-art, automated booking and marketing ecosystem for the Baguio Highlands. Connecting **Facebook**, **Google Workspace**, and **Telegram** with a live **Highland Concierge** engine.
 
 ---
 
-## ⚡️ Key Features
+## ⛰️ The HIGHLAND CONCIERGE Strategy
+The system has evolved from a basic social media poster into an **Industry Leader Highland Travel Concierge**. 
 
-### 1. 🔥 Booking Intent Detection
-If a guest mentions "book", "pay", or "reserve" on Facebook, the Telegram alert is automatically flagged with a **🔥 BOOKING INTENT! 🔥** banner. This tells you to pay immediate attention.
+### 1. 🧠 Actionable Utility Engine
+Every post is now mandated to provide value beyond simple news:
+*   **Actionable Tips**: Local guidance based on real-time events (e.g., "Traffic detour via Puguis due to the referendum").
+*   **Hyper-Local Details**: Real-time prices (e.g., P20 taho) and weather (e.g., 8°C summit temps).
+*   **Persona Hook Variance**: Structured distribution to prevent AI-fatigue (50% News, 25% Question, 25% Weather hooks).
 
-### 2. 👋 Manual Intervention (Reply to Facebook)
-You can directly reply to a Facebook guest from your Telegram group!
-*   **Name Detection**: The bot now fetches the **Real Guest Name** from Facebook so you know exactly who you are talking to in Telegram.
-*   **How to Reply**: Just **Reply** to any forwarded guest message in Telegram.
-*   **Result**: The bot immediately sends your text back to the guest on Facebook Messenger.
-
-### 3. 🗓️ Live Booking & Global Pricing
-No more manual CSV updates. Both the Facebook bot and the Website chat now fetch real-time "Booked" dates from your **Google Calendar** (the Single Source of Truth) with a robust fallback to `bookings.csv`.
-*   **Logical Workflow**: The bot checks your Primary Calendar first. If it's free there, it double-checks the internal `bookings.csv`.
-*   **Refined Pricing**: 
-    - **Standard Rate**: **₱1,500/night** (Regular weekdays).
-    - **Premium Rate**: **₱1,800/night** (Weekends, Holidays, and Peak Season).
-*   **Sync**: Adding an event to your calendar locks the dates in Joy's brain instantly.
-
-### 4. 🧠 Joy: High-Intelligence Agent
-The system is now powered by **Joy**, an OpenClaw guest assistant who is platform-aware and strictly data-driven.
-*   **No Bluffing**: Joy is programmed to call her `guest-booking-skill` tool *immediately* when dates are mentioned. She never "guesses"—she gives you real status.
-*   **Platform-Aware Pay**:
-    - **🌐 Website**: She prioritizes the **Credit/Debit Card** button on the site for automated checkout.
-    - **📘 Facebook**: She proactively sends your **Payment QR code** (`@[payment_qr.jpeg]`) and instructs guests to send a receipt for manual owner confirmation.
-*   **Intelligent Documentation**: She now uses **OpenClaw** to extract structured guest data and generate high-fidelity receipts and authorization forms with perfect auto-fit logic.
-*   **Learning from You**: Every time you reply to a guest via the Telegram group, Joy listens! She distills your expert answers into her memory to handle future inquiries even better.
-
-### 5. 💬 Smart Comment Auto-Replies
-The bot monitors your Facebook Page comments for keywords (pricing, "how much") AND engagement (taho, coffee).
-*   **Surprise**: If someone answers a poll, it privately sends them a secret **10% Promo Code (SECRET10)**!
-*   **Dual Response**: Public reply + Private message automation.
-
-### 6. 📅 Persistence-Driven Content Calendar
-The system has moved from a stateless daily poster to a **SQLite-backed content calendar** (`ck_booking.db`):
-- **Batch Generation**: `--generate-week` mode creates a full week of posts in one click.
-- **AI Feedback Loop**: The AI automatically learns from your **top 3 most engaging past posts** (Few-Shot Prompting).
-- **Holiday Context**: Automatically injects urgency messaging when Philippine long weekends are detected.
-- **Daily Scheduling**: `--daily-check` ensures scheduled posts trigger the Telegram preview flow at 9:00 AM.
-- **Analytics Monitoring**: `--fetch-analytics` pulls performance data from Facebook Graph API to inform future posts.
+### 2. 🛡️ Crisis Ethos & Regional Intelligence
+The system now functions as a proactive risk manager for the Baguio/La Trinidad region:
+*   **Crisis Detection**: Automated sentiment analysis for "Displacement", "Referendum", and "Utility Crimes" (Water/Power).
+*   **Ethos Drafting**: If a high-risk event (like the Trading Post referendum) is detected, the AI automatically drafts a **Community Ethos Position Paper** in Google Docs for your review.
+*   **Brand Value Alignment**: Prioritizes local farmers and traders in high-sensitivity scenarios.
 
 ---
 
-## 🤖 "Humanizer" Intelligence
-We've removed all "AI fluff" and now use direct, human-sounding templates for social media and chatbot replies to maximize trust and conversions.
+## 📡 Google Workspace (GWS) SYNCHRONIZATION
+The system is fully integrated with your Google Workspace to manage the internal content pipeline.
+
+### 1. 📅 Cloud Content Calendar (GSheets)
+*   **Dynamic Sync**: Every generated post is automatically appended to the `CK_Booking_2026_Calendar` spreadsheet.
+*   **Fields**: Tracks **Post Date**, **Caption**, **Visual Assignment**, and **Review Status**.
+
+### 2. 📂 Field Asset Management (GDrive)
+*   **Weekly Folders**: The system creates dedicated GDrive folders (e.g., `CK_Booking_April_W1`) for on-site media collection.
+*   **B-Roll Assignments**: For every post, the AI provides a specific "Field Assignment" (e.g., *"Film a 5-second cinematic pan of the lobby flowers"*) to ensure your content goes viral.
+
+### 3. 📝 Crisis Drafting (GDocs)
+*   **Draft-to-Review**: Crises trigger a `gws-docs +write` command, generating a detailed position paper and providing an instant edit link for owner approval.
 
 ---
 
-## 📂 CORE TOOLS
+## 🛠️ SETUP & MAINTENANCE
 
-| `fb_webhook.py` | The "Front Door" for Facebook Messenger messages & comments (PM2: `fb-bot`). |
-| `fb_poster.py` | The automated "Social Media Manager" with batch generation and scheduling modes. |
-| `db.py` | The SQLite interface for posts, analytics, and context tracking. |
-| `holiday_context.py` | PH holiday detection engine for tourism-driven urgency. |
-| `refactored-group-bot-enhanced.py` | The "Telegram Brain" (Handles replies-to-FB and Telegram commands). |
-| `telegram_router.py` | The "Command Center" for Telegram (AI parsing, cancellations, and financial reports). |
-| `reminders.py` | Automated guest follow-ups and daily social media posting triggers. |
-| `google_calendar_utils.py` | The unified engine for live calendar sync. |
-| `image_utils.py` | OpenClaw-powered parsing, Pydantic validation, and dynamic auto-fit image generation. |
-| `CKBookingModal.tsx` | The website frontend booking modal (React/Vite). |
-| `bookings.csv` | The critical audit log and fallback for guest bookings. |
+### 1. 🔑 Environment Variables (.env)
+The following keys are required for the GWS Synchronization:
+*   `GOOGLE_WORKSPACE_CLI_CLIENT_ID`: Your OAuth 2.0 Client ID.
+*   `GOOGLE_WORKSPACE_CLI_CLIENT_SECRET`: Your OAuth 2.0 Client Secret.
+*   `GEMINI_API_KEY`: Powering the Highland Travel Concierge persona.
+*   `FB_PAGE_ACCESS_TOKEN`: For direct posting to the CK Transient Inn page.
 
-## 🌐 Network & PORTS
-The system uses the following ports. Ensure these are open on your firewall:
+### 2. 🔄 Authentication (GWS CLI)
+To re-authenticate or initialize the Google Workspace connection:
+1.  Run the Following command in your terminal:
+    ```bash
+    gws auth login --client-id YOUR_CLIENT_ID
+    ```
+2.  Follow the browser prompt to authorize Drive, Sheets, and Docs permissions.
 
-| Port | Service | Description |
-| :--- | :--- | :--- |
-| **5005** | `ckinn-backend` | Main Website Backend (cktransientinn.tech) |
-| **5001** | `fb-bot` | Facebook Webhook Bridge (Comments & Messages) |
-| **8090** | `Dify AI` | The "Brain" of the operation (AI Reasoning) |
+### 3. 🚀 Daily Operations
+*   **Batch Create**: `python3 fb_poster.py --generate-week` (Generates 5 posts, syncs to GSheets, and drafts crises).
+*   **Daily Check**: `python3 fb_poster.py --daily-check` (Triggers the 9:00 AM Telegram preview for scheduled posts).
 
 ---
 
-## 🛠️ Maintenance & RESTART
+## 📂 CORE ARCHITECTURE
 
-The entire system is managed by **PM2**. If you make changes or things seem stuck, run:
-```bash
-pm2 restart all
-```
-
-**Logs can be viewed with:**
-```bash
-pm2 logs fb-bot
-# OR for the Telegram side:
-tail -f /home/andre/CKBOOKING/bot.log
-```
+| Component | Responsibility |
+| :--- | :--- |
+| `fb_poster.py` | The "Concierge" engine and GWS synchronization logic. |
+| `news_utils.py` | Regional sentiment analysis and high-risk keyword detection. |
+| `db.py` | The SQLite source of truth for post persistence and analytics. |
+| `fb_webhook.py` | The "Front Door" for guest interaction and comment automation. |
+| `reminders.py` | Automated daily triggers via CRON. |
 
 ---
 
 ## 📝 Managed via AI
-This system is maintained by **Antigravity**. For future updates, simply describe the logic change you want, and the AI will handle the cross-platform sync.
+This system is maintained by **Antigravity**. For future updates, simply describe the logic change you want, and the AI will handle the cross-platform sync and persona refinement.

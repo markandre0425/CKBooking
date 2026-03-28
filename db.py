@@ -48,6 +48,18 @@ def init_db():
             target_audience TEXT
         )
     ''')
+
+    # 4. news_events table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS news_events (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            headline TEXT UNIQUE,
+            canva_design_id TEXT,
+            sentiment_score REAL,
+            status TEXT DEFAULT 'pending',
+            created_at TEXT
+        )
+    ''')
     
     conn.commit()
     conn.close()
@@ -125,3 +137,28 @@ def get_week_context(start_date, end_date):
     rows = cursor.fetchall()
     conn.close()
     return [dict(row) for row in rows]
+
+def get_design_id_by_headline(headline):
+    """Checks for an existing canva_design_id by headline."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('SELECT canva_design_id FROM news_events WHERE headline = ?', (headline,))
+    row = cursor.fetchone()
+    conn.close()
+    return row["canva_design_id"] if row else None
+
+def save_news_event(headline, design_id, sentiment_score, status='pending'):
+    """Stores metadata for a news event and its associated design."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute('''
+        INSERT INTO news_events (headline, canva_design_id, sentiment_score, status, created_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(headline) DO UPDATE SET
+            canva_design_id = excluded.canva_design_id,
+            sentiment_score = excluded.sentiment_score,
+            status = excluded.status,
+            created_at = excluded.created_at
+    ''', (headline, design_id, sentiment_score, status, datetime.now().isoformat()))
+    conn.commit()
+    conn.close()
