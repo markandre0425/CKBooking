@@ -1,13 +1,41 @@
 import subprocess
 import json
 import os
+import requests
 from datetime import datetime
+from dotenv import load_dotenv
 import pytz
+
+# Load environment variables (from .env)
+load_dotenv()
 
 manila_tz = pytz.timezone('Asia/Manila')
 
 # Path to the gws binary
 GWS_BIN = "/home/andre/.npm-global/bin/gws"
+
+# Telegram Configuration
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+OWNER_TELEGRAM_ID = os.environ.get("OWNER_TELEGRAM_ID")
+
+def send_telegram_alert(message):
+    """Sends a Telegram notification to the owner for system failures."""
+    if not TELEGRAM_BOT_TOKEN or not OWNER_TELEGRAM_ID:
+        print("Telegram Config Missing: Skipping alert.")
+        return False
+    
+    url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": OWNER_TELEGRAM_ID,
+        "text": f"🚨 **CK SYSTEM ALERT** 🚨\n{message}",
+        "parse_mode": "Markdown"
+    }
+    try:
+        requests.post(url, json=payload, timeout=10)
+        return True
+    except Exception as e:
+        print(f"Failed to send Telegram alert: {e}")
+        return False
 
 def format_date_for_gws(date_str, is_end=False):
     """
@@ -60,8 +88,7 @@ def check_availability(start_time, end_time):
                     data = json.loads(stdout_clean[json_start:])
                     
                     if isinstance(data, dict) and "error" in data:
-                        print(f"GWS List Error: {data['error'].get('message')}")
-                        return False # Safe-by-default
+                        raise Exception(f"GWS List Error: {data['error'].get('message')}")
                     
                     items = data.get("items", [])
                     # Filter out non-blocking events (transparent or cancelled)
@@ -72,17 +99,15 @@ def check_availability(start_time, end_time):
                     
                     return len(blocking_events) == 0
                 except json.JSONDecodeError as je:
-                    print(f"JSON Decode Error in check_availability: {je}")
-                    return False # Safe-by-default
+                    raise Exception(f"JSON Decode Error in check_availability: {je}")
         
         if result.returncode != 0:
-            print(f"GWS List Exit Code {result.returncode}. Stderr: {result.stderr}")
-            return False # Safe-by-default
+            raise Exception(f"GWS List Exit Code {result.returncode}. Stderr: {result.stderr}")
             
         return True # Truly no output means free
     except Exception as e:
-        print(f"Exception in check_availability: {e}")
-        return False # Safe-by-default
+        # Re-raise to let caller handle fallback
+        raise e
 
 def get_philippine_holidays(start_time, end_time):
     """
