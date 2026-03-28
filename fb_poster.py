@@ -12,6 +12,10 @@ import random
 import subprocess
 import uuid
 from datetime import datetime, timedelta
+from dotenv import load_dotenv
+
+# Load .env file automatically
+load_dotenv()
 
 import requests
 import pytz
@@ -20,12 +24,24 @@ import db
 import holiday_context
 
 # ── CONFIG ──────────────────────────────────────────────────────────────────
-# ⚠️ SECRETS: Never hardcode these! Pass them via environment variables or a .env file.
-FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN", "EAANrOEcnEzwBRJDyQmZCZAMgASu9XP9OPZC6XZBTf4VMiUBZCcCijUG09gjDssPHUapBbVhZCcR7hy1R23Tvo026BMasYgwQvviZASKsPu4LnmnwJux0m7Ewvs3rcAmIHDNyZBO6bfREVuPrXD5iEJRdkB9pZBWZCoAmvzdaiCGthcmgMDrB4sTxaerSIgM19c4sSLdQQ0CHovK94x7ZAiY4JWLZBiAZD")
-WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY", "8a3661adb4094f9697a91840a96c0199")
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "8283654864:AAEqybbruyDKx8KiTVGSWFz6WFZVmpZnN4s")
-GROUP_ID = int(os.environ.get("GROUP_ID", "-1003596103567"))
-GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "AIzaSyCs6ayfiXUUTBU2R01aReQe5hc4-oUkZS8")
+# REQUIRED Environment Variables
+_REQUIRED_VARS = [
+    "FB_PAGE_ACCESS_TOKEN", 
+    "WEATHER_API_KEY", 
+    "BOT_TOKEN", 
+    "GROUP_ID", 
+    "GEMINI_API_KEY"
+]
+
+missing_vars = [v for v in _REQUIRED_VARS if not os.environ.get(v)]
+if missing_vars:
+    raise RuntimeError(f"Missing required environment variables: {', '.join(missing_vars)}")
+
+FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN")
+WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY")
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
+GROUP_ID = int(os.environ.get("GROUP_ID"))
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 
 # App Constants
 IMAGE_DIR = os.environ.get("IMAGE_DIR", "/home/andre/CKINN/apps/web/public/images")
@@ -147,31 +163,23 @@ def run_openclaw_agent(prompt: str, session_id: str = None):
         session_id = f"fb-manager-{uuid.uuid4().hex[:8]}"
     
     cmd = [
-        "openclaw", "agent", 
+        "/home/andre/.npm-global/bin/openclaw", "agent", 
         "--agent", "main",
         "--session-id", session_id, 
-        "--message", prompt
+        "--message", prompt,
+        "--json"
     ]
     try:
         print("🤖 Calling OpenClaw Agent...")
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
         
         if result.returncode == 0 and result.stdout:
-            clean_lines = []
-            for line in result.stdout.splitlines():
-                lstrip = line.strip()
-                if not lstrip: continue
-                
-                # Filter out CLI formatting, spinners, and logs
-                ignore_keywords = ["[plugins]", "[lcm]", "🦞", "OpenClaw", "Waiting for agent", "│", "◇"]
-                if any(keyword in lstrip for keyword in ignore_keywords):
-                    continue
-                
-                clean_lines.append(line)
-            
-            output = "\n".join(clean_lines).strip()
-            if output:
-                return output
+            try:
+                data = json.loads(result.stdout)
+                return data.get("message", "").strip()
+            except json.JSONDecodeError:
+                print(f"❌ JSON Decode Error. Output was: {result.stdout}")
+                return None
     except Exception as e:
         print(f"⚠️ OpenClaw Error: {e}")
     
@@ -182,9 +190,11 @@ def run_openclaw_agent(prompt: str, session_id: str = None):
 def post_to_facebook_with_url(message, media_url):
     """Posts a photo/video to Facebook using a hosted URL."""
     is_video = any(media_url.lower().endswith(v) for v in [".mov", ".mp4"])
+    subdomain = "graph-video" if is_video else "graph"
     endpoint = "me/videos" if is_video else "me/photos"
     payload = {"description": message, "file_url": media_url} if is_video else {"caption": message, "url": media_url}
-    url = f"https://graph.facebook.com/v21.0/{endpoint}?access_token={FB_PAGE_ACCESS_TOKEN}"
+    
+    url = f"https://{subdomain}.facebook.com/v21.0/{endpoint}?access_token={FB_PAGE_ACCESS_TOKEN}"
     
     try:
         res = requests.post(url, json=payload)
@@ -289,7 +299,7 @@ def generate_caption_from_image(image_path, availability, weather):
             "Include the booking link: https://cktransientinn.tech"
         )
 
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key={GEMINI_API_KEY}"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key={GEMINI_API_KEY}"
         payload = {
             "contents": [{
                 "parts": [

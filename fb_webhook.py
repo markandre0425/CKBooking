@@ -7,22 +7,36 @@ from pathlib import Path
 import google_calendar_utils as cal
 from datetime import datetime, timedelta
 import pytz
+from dotenv import load_dotenv
+
+# Load .env file automatically
+load_dotenv()
 
 manila_tz = pytz.timezone('Asia/Manila')
 
-# CONFIGURATION
-# User needs to fill these from Facebook Developer Portal
-FB_PAGE_ACCESS_TOKEN = os.getenv("FB_PAGE_ACCESS_TOKEN", "EAANrOEcnEzwBRJDyQmZCZAMgASu9XP9OPZC6XZBTf4VMiUBZCcCijUG09gjDssPHUapBbVhZCcR7hy1R23Tvo026BMasYgwQvviZASKsPu4LnmnwJux0m7Ewvs3rcAmIHDNyZBO6bfREVuPrXD5iEJRdkB9pZBWZCoAmvzdaiCGthcmgMDrB4sTxaerSIgM19c4sSLdQQ0CHovK94x7ZAiY4JWLZBiAZD")
-FB_VERIFY_TOKEN = "my_custom_verify_token_123"
-# The Telegram Bot Token we already use
-TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "8283654864:AAEqybbruyDKx8KiTVGSWFz6WFZVmpZnN4s") 
-# Owner's Telegram Chat ID to forward messages to (The Group ID)
-OWNER_TELEGRAM_ID = os.getenv("OWNER_TELEGRAM_ID", "-1003596103567")
+# REQUIRED Environment Variables
+_REQUIRED_VARS = [
+    "FB_PAGE_ACCESS_TOKEN", 
+    "TELEGRAM_BOT_TOKEN", 
+    "OWNER_TELEGRAM_ID", 
+    "WEATHER_API_KEY",
+    "FB_VERIFY_TOKEN",
+]
 
-# OpenClaw Agent Config
-OPENCLAW_BIN = "/home/andre/.npm-global/bin/openclaw"
-AGENT_NAME = "facebook-guest-bot"
-WEATHER_API_KEY = "8a3661adb4094f9697a91840a96c0199"
+missing_vars = [v for v in _REQUIRED_VARS if not os.environ.get(v)]
+if missing_vars:
+    raise RuntimeError(f"Missing required environment variables in fb_webhook: {', '.join(missing_vars)}")
+
+FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN")
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+# Cast OWNER_TELEGRAM_ID to int for reliable Telegram API calls
+OWNER_TELEGRAM_ID = int(os.environ.get("OWNER_TELEGRAM_ID"))
+WEATHER_API_KEY = os.environ.get("WEATHER_API_KEY")
+FB_VERIFY_TOKEN = os.environ.get("FB_VERIFY_TOKEN")
+
+# Variable Definitions for Agent Execution
+OPENCLAW_BIN = os.environ.get("OPENCLAW_BIN", "openclaw")
+AGENT_NAME = os.environ.get("AGENT_NAME", "main")
 
 app = Flask(__name__)
 print("🚀 FB Webhook Script Initialized!", flush=True)
@@ -94,56 +108,38 @@ def get_static_response(query):
 
     # 6. Booking Redirect
     if any(k in q for k in ["book", "reserve", "magpareserba", "pareserba", "confirm"]):
-        return "Actually, you can book directly on our website to lock in your dates! 🏠✨\n👉 https://cktransientinn.tech\n\nI've also notified the owner so they can assist you right here in the chat if you prefer."
+        return "Actually, you can book directly on our website to lock in your dates!\nhttps://cktransientinn.tech\n\nI've also notified the owner so they can assist you right here in the chat if you prefer."
 
     return None # Fallback to AI
 
 import subprocess
 import re
 
-# CLI output lines that should never be relayed to a guest
-_OPENCLAW_NOISE = ('OpenClaw', '[plugins]', '[lcm] ')
-_OPENCLAW_SPINNERS = ('🦞', '◇', '◑', '◓', '◐')
-
-def _clean_openclaw_output(raw: str) -> str:
-    """Strip ANSI codes and CLI noise from OpenClaw stdout."""
-    clean = re.sub(r'\x1B\[[0-9;]*[mK]', '', raw)
-    lines = [
-        l for l in clean.split('\n')
-        if not any(noise in l for noise in _OPENCLAW_NOISE)
-        and not any(l.strip().startswith(s) for s in _OPENCLAW_SPINNERS)
-    ]
-    return '\n'.join(lines).strip()
-
 def get_ai_response(sender_id, sender_name, query):
     """Calls the OpenClaw guest bot agent and returns the clean text reply."""
+    prompt = f"Facebook Guest Inquiry\nGuest: {sender_name}\nMessage: {query}"
+    cmd = [
+        OPENCLAW_BIN, "agent", 
+        "--agent", AGENT_NAME,
+        "--message", prompt,
+        "--json",
+        "--session-id", sender_id, # Added session-id for stateful conversations
+    ]
     try:
-        cmd = [
-            OPENCLAW_BIN, "agent",
-            "--agent", AGENT_NAME,
-            "--message", f"Facebook Guest Inquiry\nGuest: {sender_name}\nMessage: {query}",
-            "--session-id", sender_id,
-        ]
-
-        print(f"DEBUG: Triggering OpenClaw for {sender_name}: {query}", flush=True)
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
-
-        if result.returncode != 0:
-            # OpenClaw sometimes exits with SIGABRT (-6) even after a successful reply.
-            # Prioritize stdout: if there's content, use it. Only fail if stdout is empty.
-            if not result.stdout.strip():
-                print(f"OpenClaw Error (exit {result.returncode}): stderr={repr(result.stderr[:300])}", flush=True)
+        print(f"🤖 Calling OpenClaw Agent for {sender_name}...")
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+        
+        if result.returncode == 0 and result.stdout:
+            try:
+                data = json.loads(result.stdout)
+                # Specifically retrieve the message field from the structured JSON payload
+                return data.get("message", "").strip() or "I'm sorry, I couldn't process that right now."
+            except json.JSONDecodeError:
+                print(f"❌ JSON Decode Error. OpenClaw output was: {result.stdout}", flush=True)
                 return None
-            print(f"DEBUG: OpenClaw exited {result.returncode} but stdout has content — using it.", flush=True)
-
-        raw = result.stdout.strip()
-        if not raw:
-            print("OpenClaw returned empty output.", flush=True)
-            return None
-
-        text = _clean_openclaw_output(raw)
-        print(f"DEBUG: Joy replied: {text[:120]}", flush=True)
-        return text or "I'm sorry, I couldn't process that right now."
+        
+        print(f"OpenClaw Error (exit {result.returncode}): stderr={repr(result.stderr[:300])}", flush=True)
+        return None
 
     except Exception as e:
         print(f"OpenClaw Exception: {e}", flush=True)
@@ -262,7 +258,7 @@ def webhook():
                             answer = get_static_response(message_text)
                             source = "Static Filter"
                             
-                            # B. If no static match, try Dify AI
+                            # B. If no static match, try AI
                             if not answer:
                                 answer = get_ai_response(sender_id, sender_name, message_text)
                                 source = "OpenClaw AI"
@@ -332,20 +328,22 @@ def webhook():
                         # Engagement Prompt Auto-Reply (Promo Code)
                         forward_to_telegram(from_id, f"💬 **ENGAGEMENT COMMENT from {from_name}**:\n\"{message_text}\"", from_name)
                         
-                        public_reply = f"Great choice, {from_name}! 😉 We just sent you a secret surprise in your private messages. Check your Message Requests! 🎁"
+                        public_reply = f"Great choice, {from_name}! We just sent you a secret surprise in your private messages. Check your Message Requests!"
                         reply_to_comment(comment_id, public_reply)
                         
-                        private_reply = "Hi there! 👋 Thanks for joining our fun poll on the Page!\n\nAs a thank you, here is a secret 10% discount promo code just for you: *SECRET10* 🎁\n\nYou can use it when you book directly on our website: https://cktransientinn.tech\n\nHope to host you in Baguio soon! 🌲"
+                        private_reply = "Hi there! Thanks for joining our fun poll on the Page!\n\nAs a thank you, here is a secret 10% discount promo code just for you: SECRET10\n\nYou can use it when you book directly on our website: https://cktransientinn.tech\n\nHope to host you in Baguio soon! pine tree emoji removed"
+                        private_reply = private_reply.replace("Pine tree emoji removed", "").strip()
+                        private_reply = "Hi there! Thanks for joining our fun poll on the Page!\n\nAs a thank you, here is a secret 10% discount promo code just for you: SECRET10\n\nYou can use it when you book directly on our website: https://cktransientinn.tech\n\nHope to host you in Baguio soon!"
                         private_reply_to_comment(comment_id, private_reply)
                         
                     elif any(k in qs for k in ["how much", "hm", "price", "magkano", "available", "rates", "kano", "details"]):
                         # Standard Pricing Auto-Reply
                         forward_to_telegram(from_id, f"💬 **INQUIRY COMMENT from {from_name}**:\n\"{message_text}\"", from_name)
                         
-                        public_reply = f"Hi {from_name}! We've sent you a private message containing our rates and availability. Please check your Message Requests! 🏠✨"
+                        public_reply = f"Hi {from_name}! We've sent you a private message containing our rates and availability. Please check your Message Requests!"
                         reply_to_comment(comment_id, public_reply)
                         
-                        private_reply = "Hi there! 👋 Thanks for commenting on our post.\n\nYou can view our rates, check live date availability, and book directly here: https://cktransientinn.tech or message me here\n\nHow can I help you today?"
+                        private_reply = "Hi there! Thanks for commenting on our post.\n\nYou can view our rates, check live date availability, and book directly here: https://cktransientinn.tech or message me here\n\nHow can I help you today?"
                         private_reply_to_comment(comment_id, private_reply)
                         
     else:
