@@ -10,7 +10,9 @@ WORKERS="${GUNICORN_WORKERS:-2}"
 THREADS="${GUNICORN_THREADS:-1}"
 TIMEOUT="${GUNICORN_TIMEOUT:-120}"
 
+# gthread is required for --threads to take effect (sync workers ignore threads).
 exec "$VENV_PYTHON" -m gunicorn \
+  --worker-class gthread \
   --workers "$WORKERS" \
   --threads "$THREADS" \
   --bind "0.0.0.0:${PORT}" \

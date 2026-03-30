@@ -12,10 +12,11 @@ import random
 import subprocess
 import uuid
 from datetime import datetime, timedelta
+from pathlib import Path
 from dotenv import load_dotenv
 
-# Load .env file automatically
-load_dotenv()
+# Colocated env for fb_post (explicit path; avoids depending on cwd).
+load_dotenv(Path(__file__).resolve().parent / ".env", override=True)
 
 import requests
 import pytz

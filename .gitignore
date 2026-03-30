@@ -11,3 +11,8 @@ __pycache__/
 *.sqlite
 *.sqlite3
 *.swp
+
+# Local agent / IDE noise (not part of app source)
+.agents/
+skills/
+skills-lock.json

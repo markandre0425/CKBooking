@@ -58,6 +58,12 @@ To verify external availability and test the Nginx-to-Bot bridge:
 ```
 *Note: This script sends a Telegram alert if the service returns a 502/504. Use the `venv` path to ensure all dependencies like `requests` are available.*
 
+### Smoke test (automated)
+```bash
+bash /home/andre/CKBOOKING/fb_bot/scripts/smoke_test_webhook.sh
+```
+Runs unit tests, local webhook GET/POST checks, and the public healthcheck by default. For Messenger behavior, test manually in the Facebook app.
+
 ### 📝 Migration Notes
 - **March 2026**: Relocated bot from port `5005` to `5006` due to persistent zombie process conflict on the old port. All internal and Nginx configs updated to `5006`.
 

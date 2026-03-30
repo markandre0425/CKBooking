@@ -43,6 +43,26 @@ pm2 restart fb_bot --update-env
 python3 /home/andre/CKBOOKING/db_tool.py "SELECT name FROM sqlite_master WHERE type='table'"
 ```
 
+## Smoke testing (automated + manual)
+
+After deploy or PM2 changes:
+
+```bash
+bash /home/andre/CKBOOKING/fb_bot/scripts/smoke_test_webhook.sh
+```
+
+This runs `fb_bot` unit tests, checks local `GET/POST /webhook`, and (by default) the public URL healthcheck. It does **not** send Facebook messages — in Messenger, manually verify replies for rates, location, photos, and messages with punctuation.
+
+Set `SMOKE_CHECK_PUBLIC=0` to skip the external healthcheck (e.g. offline debugging).
+
+## Gunicorn tuning
+
+`fb_bot/scripts/run_gunicorn.sh` uses **`gthread`** workers so `--threads` is honored. Override via environment:
+
+- `GUNICORN_WORKERS` (default `2`)
+- `GUNICORN_THREADS` (default `1`) — increase for concurrent I/O-bound webhook threads if needed
+- `GUNICORN_TIMEOUT` (default `120` seconds) — raise if OpenClaw or Graph calls occasionally exceed this
+
 ## Notes
 
 - `fb_bot/README.md` contains bot-specific operational notes
