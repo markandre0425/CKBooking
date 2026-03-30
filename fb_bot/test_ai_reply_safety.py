@@ -51,6 +51,14 @@ class AiReplySafetyTest(unittest.TestCase):
             "Sensya po, nagka-aberya lang saglit on my end. Pakisend ulit ng tanong niyo and I'll answer right away po.",
         )
 
+    def test_strip_leading_hello_po_removes_model_duplicate(self):
+        self.assertEqual(
+            fb_webhook._strip_leading_hello_po("Hello po! Saan dates po ang preference ninyo?"),
+            "Saan dates po ang preference ninyo?",
+        )
+        self.assertEqual(fb_webhook._strip_leading_hello_po("  hello po, test"), "test")
+        self.assertEqual(fb_webhook._strip_leading_hello_po("No greeting here"), "No greeting here")
+
 
 if __name__ == "__main__":
     unittest.main()

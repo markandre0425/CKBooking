@@ -6,10 +6,13 @@ import requests
 import subprocess
 import sys
 import tempfile
+import json
 from pathlib import Path
 from telegram import Update
-from telegram.ext import Application, MessageHandler, ContextTypes, filters
+from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 import db
+import booking_conflicts
+import telegram_router
 from env_config import load_bot_env_file, require_env_vars
 
 load_bot_env_file()
@@ -21,6 +24,7 @@ require_env_vars(
 # Config
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 GROUP_ID = int(os.environ.get("TELEGRAM_GROUP_ID", os.environ.get("GROUP_ID", "0")))
+OWNER_TELEGRAM_ID = int(os.environ.get("OWNER_TELEGRAM_ID", "0") or "0")
 # Token for Facebook API
 FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN")
 
@@ -33,6 +37,10 @@ WORKFLOW_DIR = BASE_DIR / "temp"
 # Use [ \t] (not \s) between FB and ID so newlines cannot sneak into the match.
 _FB_GUEST_ID_RE = re.compile(
     r"(?:🆔[ \t]*)?(?:\*\*)?[ \t]*FB[ \t]*ID[ \t]*(?:\*\*)?[ \t]*:[ \t]*(\d+)",
+    re.IGNORECASE | re.MULTILINE,
+)
+_FB_GUEST_NAME_RE = re.compile(
+    r"(?:👤[ \t]*)?(?:\*\*)?[ \t]*FB[ \t]*NAME[ \t]*(?:\*\*)?[ \t]*:[ \t]*(.+)",
     re.IGNORECASE | re.MULTILINE,
 )
 
@@ -50,6 +58,134 @@ def extract_fb_guest_id(reply_to_text: str) -> str | None:
         if m:
             return m.group(1)
     return None
+
+
+def extract_fb_guest_name(reply_to_text: str) -> str | None:
+    if not reply_to_text:
+        return None
+    match = _FB_GUEST_NAME_RE.search(reply_to_text)
+    if match:
+        return match.group(1).strip()
+    for line in reply_to_text.splitlines():
+        match = _FB_GUEST_NAME_RE.match(line.strip())
+        if match:
+            return match.group(1).strip()
+    return None
+
+
+def extract_fb_guest_context(reply_to_text: str) -> dict:
+    return {
+        "fb_id": extract_fb_guest_id(reply_to_text) or "",
+        "fb_name": extract_fb_guest_name(reply_to_text) or "",
+    }
+
+
+def is_booking_message(text: str) -> bool:
+    text_lower = (text or "").lower().strip()
+    return any(k in text_lower for k in ["pa book", "booking", "mag book", "pa check", "list booking", "summary"])
+
+
+def is_owner(update: Update) -> bool:
+    if OWNER_TELEGRAM_ID <= 0:
+        return False
+    user = update.effective_user
+    return bool(user and user.id == OWNER_TELEGRAM_ID)
+
+
+def parse_router_output(output: str):
+    payload = None
+    clean_lines = []
+    for line in output.splitlines():
+        if line.startswith(telegram_router.ROUTER_JSON_PREFIX):
+            raw = line[len(telegram_router.ROUTER_JSON_PREFIX):]
+            try:
+                payload = json.loads(raw)
+            except json.JSONDecodeError:
+                pass
+            continue
+        clean_lines.append(line)
+    clean_output = "\n".join(clean_lines).strip()
+    return payload, clean_output
+
+
+async def send_generated_booking_assets(message):
+    import time
+
+    current_time = time.time()
+
+    receipt_path = WORKFLOW_DIR / "temp_receipt.png"
+    if receipt_path.exists() and (current_time - os.path.getmtime(receipt_path) < 30):
+        with open(receipt_path, "rb") as handle:
+            await message.reply_photo(photo=handle, caption="🧾 Booking Receipt")
+
+    auth_path = WORKFLOW_DIR / "temp_authorization.png"
+    if auth_path.exists() and (current_time - os.path.getmtime(auth_path) < 30):
+        with open(auth_path, "rb") as handle:
+            await message.reply_photo(photo=handle, caption="📄 Authorization Letter")
+
+
+async def handle_router_conflict(update: Update, context: ContextTypes.DEFAULT_TYPE, conflict_result: dict):
+    sent = await update.message.reply_text(conflict_result["owner_message"])
+    booking_conflicts.create_pending_conflict(
+        chat_id=sent.chat_id,
+        bot_message_id=sent.message_id,
+        from_user_id=update.effective_user.id if update.effective_user else None,
+        original_text=update.message.text or "",
+        parsed_booking=conflict_result.get("parsed_booking") or {},
+        next_available=conflict_result.get("next_available") or {},
+    )
+    return sent
+
+
+def get_replied_conflict(update: Update, include_resolved=False):
+    if not update.message or not update.message.reply_to_message:
+        return None
+    return booking_conflicts.get_pending_conflict(
+        update.message.chat_id,
+        update.message.reply_to_message.message_id,
+        include_resolved=include_resolved,
+    )
+
+
+async def handle_forcebook_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message or update.message.chat_id != GROUP_ID:
+        return
+    if not is_owner(update):
+        await update.message.reply_text("⚠️ /forcebook is owner only.")
+        return
+    if not update.message.reply_to_message:
+        await update.message.reply_text("⚠️ Reply to the conflict message you want to forcebook.")
+        return
+
+    result = telegram_router.forcebook_pending_conflict(
+        update.message.chat_id,
+        update.message.reply_to_message.message_id,
+    )
+    if result.get("status") == "forcebook_confirmed":
+        await send_generated_booking_assets(update.message)
+    await update.message.reply_text(result.get("message", "⚠️ Could not complete /forcebook."))
+
+
+async def handle_voidforcebook_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not update.message or update.message.chat_id != GROUP_ID:
+        return
+    if not is_owner(update):
+        await update.message.reply_text("⚠️ /voidforcebook is owner only.")
+        return
+    if not update.message.reply_to_message:
+        await update.message.reply_text("⚠️ Reply to the conflict message that was forcebooked.")
+        return
+
+    conflict = get_replied_conflict(update, include_resolved=True)
+    if not conflict or conflict["status"] != booking_conflicts.FORCEBOOK_CONFIRMED:
+        await update.message.reply_text("⚠️ No forcebooked conflict was found for that reply target.")
+        return
+    result = telegram_router.void_forcebook_override(
+        conflict["parsed_booking"],
+        source_conflict_chat_id=update.message.chat_id,
+        source_conflict_message_id=update.message.reply_to_message.message_id,
+    )
+    await update.message.reply_text(result.get("message", "⚠️ Could not void that forcebook override."))
 
 
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -131,12 +267,20 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
         print(f"DEBUG: Ignoring message from unauthorized chat {chat_id}", flush=True)
         return
     
+    text_lower = text.lower().strip()
+
+    # Booking/check commands can intentionally reply to forwarded FB messages so we can
+    # preserve the FB guest metadata in the local booking record.
+    reply_source_context = {}
+    if update.message.reply_to_message and is_booking_message(text):
+        reply_source_context = extract_fb_guest_context(update.message.reply_to_message.text or "")
+
     # --- Facebook Reply Logic ---
     if update.message.reply_to_message:
         reply_to_text = update.message.reply_to_message.text or ""
         print(f"DEBUG: Reply-To Text Check: '{reply_to_text}'", flush=True)
         fb_guest_id = extract_fb_guest_id(reply_to_text)
-        if fb_guest_id:
+        if fb_guest_id and not is_booking_message(text):
             response_text = update.message.text
             print(f"🔄 Forwarding reply to FB Guest {fb_guest_id}", flush=True)
             if send_fb_message(fb_guest_id, response_text):
@@ -189,8 +333,6 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             print(f"DEBUG: Telegram hint reply failed: {e}", flush=True)
         return
 
-    text_lower = text.lower().strip()
-    
     # Auto-reply toggle logic
     # Match strings like "/bot on", "bot on", "/auto on", etc.
     if any(cmd in text_lower for cmd in ["/auto on", "auto on", "bot on", "/bot on", "ai on", "/ai on"]):
@@ -237,33 +379,30 @@ Date formats: today, tomorrow, march 12, 2026-04-01""")
     await update.message.reply_text("🔄 Processing booking...")
     
     try:
+        env = os.environ.copy()
+        env["CK_ROUTER_MACHINE_READABLE"] = "1"
+        if reply_source_context:
+            env["CK_FB_CONTEXT_JSON"] = json.dumps(reply_source_context, ensure_ascii=True)
         result = subprocess.run(
             [sys.executable, str(ROUTER), text],
             capture_output=True,
             text=True,
-            timeout=60
+            timeout=60,
+            env=env,
         )
         
         output = result.stdout + result.stderr
+        router_payload, clean_output = parse_router_output(output)
         
-        if result.returncode == 0 and output.strip():
-            await update.message.reply_text(f"✅ {output.strip()}")
-            
-            # Send the newly generated images (overwritten on each booking)
-            import time
-            current_time = time.time()
-            
-            # 1. Send Receipt
-            receipt_path = WORKFLOW_DIR / "temp_receipt.png"
-            if receipt_path.exists() and (current_time - os.path.getmtime(receipt_path) < 30):
-                await update.message.reply_photo(photo=open(receipt_path, 'rb'), caption="🧾 Booking Receipt")
-            
-            # 2. Send Authorization
-            auth_path = WORKFLOW_DIR / "temp_authorization.png"
-            if auth_path.exists() and (current_time - os.path.getmtime(auth_path) < 30):
-                await update.message.reply_photo(photo=open(auth_path, 'rb'), caption="📄 Authorization Letter")
+        if result.returncode == 2 and router_payload and router_payload.get("status") == "conflict":
+            await handle_router_conflict(update, context, router_payload)
+            return
+
+        if result.returncode == 0 and clean_output.strip():
+            await update.message.reply_text(f"✅ {clean_output.strip()}")
+            await send_generated_booking_assets(update.message)
         else:
-            await update.message.reply_text(output.strip() or "⚠️ Could not process.")
+            await update.message.reply_text(clean_output.strip() or "⚠️ Could not process.")
             
     except subprocess.TimeoutExpired:
         await update.message.reply_text("⚠️ Booking timed out.")
@@ -302,6 +441,9 @@ def main():
         handle_photo
     )
     app.add_handler(photo_handler)
+
+    app.add_handler(CommandHandler("forcebook", handle_forcebook_command))
+    app.add_handler(CommandHandler("voidforcebook", handle_voidforcebook_command))
 
     # Listen for any text with booking keywords
     text_handler = MessageHandler(

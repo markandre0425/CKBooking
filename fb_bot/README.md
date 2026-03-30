@@ -58,6 +58,24 @@ To verify external availability and test the Nginx-to-Bot bridge:
 ```
 *Note: This script sends a Telegram alert if the service returns a 502/504. Use the `venv` path to ensure all dependencies like `requests` are available.*
 
+### Ops Telegram alert (webhook + PM2)
+Checks the public webhook URL and that `fb_bot` / `tg_bot` are `online` in PM2. Sends **one Telegram message** to `OWNER_TELEGRAM_ID` if anything fails (same bot token as healthcheck).
+```bash
+/home/andre/venv/bin/python3 /home/andre/CKBOOKING/fb_bot/scripts/ops_notify.py
+```
+Optional env: `OPS_WEBHOOK_URL`, `OPS_PM2_PROCS` (comma-separated), `OPS_SKIP_WEBHOOK=1`, `OPS_SKIP_PM2=1`.
+
+Example cron (once per hour, at minute 0):
+```cron
+0 * * * * /home/andre/venv/bin/python3 /home/andre/CKBOOKING/fb_bot/scripts/ops_notify.py >> /tmp/ops_notify.log 2>&1
+```
+For every 10 minutes instead, use `*/10` in the first field.
+
+Sanity check (crontab line, script exists, cron service, log tail):
+```bash
+bash /home/andre/CKBOOKING/fb_bot/scripts/sanity_check_ops_cron.sh
+```
+
 ### Smoke test (automated)
 ```bash
 bash /home/andre/CKBOOKING/fb_bot/scripts/smoke_test_webhook.sh

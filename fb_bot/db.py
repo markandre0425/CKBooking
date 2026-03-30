@@ -91,6 +91,86 @@ def init_db():
         )
     ''')
 
+    # 8. pending booking conflicts for Telegram /forcebook flow
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pending_booking_conflicts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            chat_id INTEGER NOT NULL,
+            bot_message_id INTEGER NOT NULL,
+            from_user_id INTEGER,
+            original_text TEXT NOT NULL,
+            parsed_booking_json TEXT NOT NULL,
+            next_available_json TEXT,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            expires_at TEXT NOT NULL,
+            resolved_at TEXT
+        )
+    ''')
+    cursor.execute('''
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_booking_conflicts_active
+        ON pending_booking_conflicts(chat_id, bot_message_id)
+        WHERE status = 'conflict_detected'
+    ''')
+
+    # 9. canonical pending conflict model for redesigned forcebook flow
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS pending_conflicts (
+            chat_id INTEGER NOT NULL,
+            bot_message_id INTEGER NOT NULL,
+            payload TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            resolved BOOLEAN DEFAULT 0
+        )
+    ''')
+    cursor.execute('''
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_pending_conflicts_chat_message
+        ON pending_conflicts(chat_id, bot_message_id)
+    ''')
+
+    # 10. persistent local-only booking overrides
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS booking_overrides (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            guest TEXT NOT NULL,
+            checkin TEXT NOT NULL,
+            checkout TEXT NOT NULL,
+            fb_name TEXT,
+            fb_id TEXT,
+            vehicle TEXT,
+            visitors TEXT,
+            amount TEXT,
+            dp TEXT,
+            status TEXT NOT NULL,
+            source_conflict_chat_id INTEGER,
+            source_conflict_message_id INTEGER,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            cancelled_at TIMESTAMP
+        )
+    ''')
+    cursor.execute('''
+        CREATE INDEX IF NOT EXISTS idx_booking_overrides_active_dates
+        ON booking_overrides(status, checkin, checkout)
+    ''')
+
+    # 11. cached Facebook identity
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS fb_user_cache (
+            fb_id TEXT PRIMARY KEY,
+            fb_name TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # 12. owner-specified aliases for unresolved Facebook names
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS fb_owner_aliases (
+            fb_id TEXT PRIMARY KEY,
+            alias TEXT NOT NULL,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
     conn.commit()
     conn.close()
 
@@ -146,6 +226,58 @@ def mark_guest_greeted(sender_id):
     ''', (sender_id, datetime.now().isoformat()))
     conn.commit()
     conn.close()
+
+
+def upsert_fb_user_cache(fb_id, fb_name):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        INSERT INTO fb_user_cache (fb_id, fb_name, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(fb_id) DO UPDATE SET
+            fb_name = excluded.fb_name,
+            updated_at = excluded.updated_at
+        ''',
+        (str(fb_id), str(fb_name).strip(), datetime.now().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_cached_fb_user_name(fb_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT fb_name FROM fb_user_cache WHERE fb_id = ?", (str(fb_id),))
+    row = cursor.fetchone()
+    conn.close()
+    return row["fb_name"] if row else None
+
+
+def upsert_fb_owner_alias(fb_id, alias):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        INSERT INTO fb_owner_aliases (fb_id, alias, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(fb_id) DO UPDATE SET
+            alias = excluded.alias,
+            updated_at = excluded.updated_at
+        ''',
+        (str(fb_id), str(alias).strip(), datetime.now().isoformat()),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_fb_owner_alias(fb_id):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute("SELECT alias FROM fb_owner_aliases WHERE fb_id = ?", (str(fb_id),))
+    row = cursor.fetchone()
+    conn.close()
+    return row["alias"] if row else None
 
 # Keep other legacy functions for compatibility
 def save_post(platform, content, media_path, scheduled_for, status='pending'):
