@@ -9,12 +9,20 @@ import tempfile
 from pathlib import Path
 from telegram import Update
 from telegram.ext import Application, MessageHandler, ContextTypes, filters
+import db
+from env_config import load_bot_env_file, require_env_vars
+
+load_bot_env_file()
+require_env_vars(
+    ["BOT_TOKEN", "FB_PAGE_ACCESS_TOKEN"],
+    context_name="refactored-group-bot-enhanced",
+)
 
 # Config
-BOT_TOKEN = "8283654864:AAEqybbruyDKx8KiTVGSWFz6WFZVmpZnN4s"
-GROUP_ID = -1003596103567
+BOT_TOKEN = os.environ.get("BOT_TOKEN")
+GROUP_ID = int(os.environ.get("TELEGRAM_GROUP_ID", os.environ.get("GROUP_ID", "0")))
 # Token for Facebook API
-FB_PAGE_ACCESS_TOKEN = "EAANrOEcnEzwBRJDyQmZCZAMgASu9XP9OPZC6XZBTf4VMiUBZCcCijUG09gjDssPHUapBbVhZCcR7hy1R23Tvo026BMasYgwQvviZASKsPu4LnmnwJux0m7Ewvs3rcAmIHDNyZBO6bfREVuPrXD5iEJRdkB9pZBWZCoAmvzdaiCGthcmgMDrB4sTxaerSIgM19c4sSLdQQ0CHovK94x7ZAiY4JWLZBiAZD"
+FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN")
 
 BASE_DIR = Path(__file__).resolve().parent
 ROUTER = BASE_DIR / "telegram_router.py"
@@ -103,8 +111,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # --- Facebook Reply Logic ---
     if update.message.reply_to_message:
         reply_to_text = update.message.reply_to_message.text or ""
-        # Match pattern: 👤 [Facebook Guest: Name (123456789)]:
-        match = re.search(r"👤 \[Facebook Guest: .*?\((\d+)\)\]:", reply_to_text)
+        print(f"DEBUG: Reply-To Text Check: '{reply_to_text}'", flush=True)
+        # Match both legacy Markdown-forwarded text and new plain-text FB ID headers.
+        match = re.search(r"(?:🆔\s*)?(?:(?:\*\*)?FB ID(?:\*\*)?|FB ID): (\d+)", reply_to_text)
         if match:
             fb_guest_id = match.group(1)
             response_text = update.message.text
@@ -112,16 +121,19 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
             if send_fb_message(fb_guest_id, response_text):
                 await update.message.reply_text(f"✅ Sent to Facebook Guest {fb_guest_id}")
                 
-                # --- Learning Logic ---
-                # Fires async (Popen) so Telegram response isn't slowed down.
-                # stdin=DEVNULL ensures openclaw never hangs waiting for input.
+                # --- Learning Logic (Permanent & Real-time) ---
                 try:
-                    openclaw_bin = "/home/andre/.npm-global/bin/openclaw"
+                    # 1. Permanent Memory (Few-Shot)
+                    db.save_interaction(reply_to_text, response_text)
+                    
+                    # 2. Real-time Session Notification (Old Logic)
+                    openclaw_bin = os.environ.get("OPENCLAW_BIN", "/home/andre/.npm-global/bin/openclaw")
+                    agent_name = os.environ.get("AGENT_NAME", "facebook-guest-bot")
                     learning_msg = f"[Learning Context] Owner Answer: {response_text}"
                     subprocess.Popen(
                         [
                             openclaw_bin, "agent",
-                            "--agent", "facebook-guest-bot",
+                            "--agent", agent_name,
                             "--message", learning_msg,
                             "--session-id", fb_guest_id,
                             "--user", "CK Owner",
@@ -131,9 +143,9 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         stdout=subprocess.DEVNULL,
                         stderr=subprocess.DEVNULL
                     )
-                    print(f"📚 Joy notified for learning (Guest: {fb_guest_id})", flush=True)
+                    print(f"📚 Joy notified & interaction saved for learning (Guest: {fb_guest_id})", flush=True)
                 except Exception as e:
-                    print(f"DEBUG: Failed to notify Joy for learning: {e}")
+                    print(f"DEBUG: Failed to save learning context: {e}")
             else:
                 await update.message.reply_text("❌ Failed to send to Facebook.")
             return # Don't process further as a booking

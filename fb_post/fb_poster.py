@@ -178,53 +178,79 @@ def organize_broll_request(task_description):
 
 
 # ── AI HELPER ────────────────────────────────────────────────────────────────
-def run_openclaw_agent(prompt: str, session_id: str = None):
-    """Executes the OpenClaw agent and cleans the CLI output."""
-    # Use dynamic session ID if none provided
-    if not session_id:
-        session_id = f"fb-manager-{uuid.uuid4().hex[:8]}"
+def sync_batch_to_gdoc(start_date, batch_data):
+    """Creates a weekly preview document in Google Docs with checkboxes."""
+    doc_date_str = start_date.strftime('%m/%d/%Y')
+    doc_title = f"Content_Draft_{doc_date_str}"
     
-    # Use a clean, minimal environment to avoid conflicts in background environments (e.g. cron)
+    body_lines = [
+        f"# Weekly Content Draft Review: {doc_date_str}",
+        "Persona: Kristine (Social Media Manager)",
+        "Review each post below. Use the checkboxes to track your approval.",
+        "---",
+        ""
+    ]
+    
+    for item in batch_data:
+        body_lines.extend([
+            f"[ ] **{item['date']}**",
+            f"**Caption:** {item['content']}",
+            f"**Visual B-roll Task:** {item['visual']}",
+            "---",
+            ""
+        ])
+    
+    doc_body = "\n".join(body_lines)
+    print(f"📝 GDoc Sync: Creating draft review '{doc_title}'...")
+    run_gws_command(["docs", "+write", "--title", doc_title, "--body", doc_body])
+
+
+def run_openclaw_agent(prompt: str, session_id: str = None):
+    """Executes the OpenClaw agent with automatic fallbacks and Snag 2x logic."""
+    if not session_id:
+        session_id = f"openclaw-{uuid.uuid4().hex[:8]}"
+    
     env = {
         "NODE_OPTIONS": "--max-old-space-size=1536",
         "PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"),
-        "HOME": os.environ.get("HOME", "/home/andre"),
-        "LC_ALL": "C.UTF-8",
-        "LANG": "C.UTF-8"
+        "HOME": os.environ.get("HOME", "/home/andre")
     }
-    # Also forward some keys needed by openclaw for local auth if any
     for key in ["OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_APPLICATION_CREDENTIALS"]:
         if key in os.environ: env[key] = os.environ[key]
 
+    agent_name = os.environ.get("AGENT_NAME", "main")
+    openclaw_bin = os.environ.get("OPENCLAW_BIN", "/home/andre/.npm-global/bin/openclaw")
+    
     cmd = [
-        "/home/andre/.npm-global/bin/openclaw", "agent", 
-        "--agent", "main",
+        openclaw_bin, "agent", 
+        "--agent", agent_name,
         "--session-id", session_id, 
         "--message", prompt,
         "--json"
     ]
+    
     try:
-        print("🤖 Calling OpenClaw Agent...")
+        print(f"🤖 Calling OpenClaw Agent...")
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=90, env=env)
         
+        output_all = (result.stdout + result.stderr).lower()
+        if "503" in output_all or "exhausted" in output_all:
+            return None
+
         if result.returncode == 0 and result.stdout:
             try:
                 data = json.loads(result.stdout)
-                # Primary: new OpenClaw structure → result.payloads[0].text
                 payloads = data.get("result", {}).get("payloads", [])
                 if payloads and payloads[0].get("text", "").strip():
                     return payloads[0]["text"].strip()
-                # Fallback: legacy top-level 'message' key
                 if data.get("message", "").strip():
                     return data["message"].strip()
-                print(f"⚠️ OpenClaw returned OK but no extractable text. Keys: {list(data.keys())}")
-                return None
             except json.JSONDecodeError:
-                print(f"❌ JSON Decode Error. Output was: {result.stdout[:300]}")
-                return None
+                if result.stdout.strip():
+                    return result.stdout.strip()
     except Exception as e:
-        print(f"⚠️ OpenClaw Error: {e}")
-    
+        print(f"⚠️ OpenClaw Exception: {e}")
+
     return None
 
 def run_gws_command(command_args):
@@ -448,7 +474,7 @@ def generate_caption_from_image(image_path, availability, weather):
     return None
 
 
-def generate_initial_post_ai(availability, weather, session_id: str = None):
+def generate_initial_post_ai(availability, weather, news_item=None, session_id: str = None):
     """Uses OpenClaw to generate the initial daily post text based on live context."""
     pillars = [
         "Baguio Vibes (Weather, fog, local atmosphere)",
@@ -473,7 +499,9 @@ def generate_initial_post_ai(availability, weather, session_id: str = None):
     h_block = f"\n\nHoliday/Urgency Context: {h_context}" if h_context else ""
 
     prompt = (
-        "You are the Baguio Travel Concierge for CK Transient Inn. Stop acting as a news reporter. "
+        "You are Kristine, the Social Media Manager for CK Transient Inn, Baguio. "
+        "Stop acting as a news reporter. "
+        "Use the @marketing-psychology skill to identify a compelling hook (Scarcity, Social Proof, or Reciprocity). "
         "Use the @facebook-content-manager skill to generate a short, high-energy Facebook post (2-3 sentences). "
         "Apply the Humanizer skill: make it sound 100% human. "
         "STRICT CONSTRAINT: Do not use any emojis in the output. "
@@ -481,10 +509,11 @@ def generate_initial_post_ai(availability, weather, session_id: str = None):
         "For every post: "
         "1. Identify one Actionable Tip based on the provided news (e.g., 'Traffic will be heavy near the Trading Post due to the referendum, take the backroad via Puguis'). "
         "2. Include a Hyper-Local Detail (like the P20 slice price or the 8°C summit temp). "
-        "3. Provide one specific 'Visual B-Roll Assignment' for the owner to record on-site (return this in a field named 'visual_assignment'). "
-        "4. Focus on the following Content Pillar: {selected_pillar}. "
-        "Return the output as a JSON object with keys: 'post_text' and 'visual_assignment'."
+        "3. Provide one specific 'Visual B-Roll Assignment' for the owner (return this in 'visual_assignment'). "
+        "4. Focus on the Content Pillar: {selected_pillar}. "
+        "Return a JSON with keys: 'post_text' and 'visual_assignment'."
         f"\n\nContext: Weather is {weather}. Availability: {availability}. "
+        f"Real-time News Truth: {news_item if news_item else 'No specific news found.'}\n"
         f"{few_shot_block}{h_block}"
         "End 'post_text' with the link: https://cktransientinn.tech."
     )
@@ -496,19 +525,24 @@ def generate_initial_post_ai(availability, weather, session_id: str = None):
             print(f"AI Concierge Response: {data.get('post_text', '')[:50]}...")
             return data
         except json.JSONDecodeError:
-            # Fallback for non-JSON responses
             return {"post_text": ai_json, "visual_assignment": "Record a cinematic walkthrough of the lobby."}
-        
+
     return None
 
 
 # ── MODES ────────────────────────────────────────────────────────────────────
 def main_preview():
-    """Generates post preview and sends to Telegram. Saves pending state."""
+    """Generates today's post, sends to Telegram for human review, and starts the 2hr window."""
     weather = get_baguio_weather()
     availability = get_availability_summary()
+
+    # ── NEWS INTEGRATION ──
+    print("📰 Fetching live Baguio news headlines for preview...")
+    news_headlines = news_utils.fetch_baguio_news()
+    # Take just the first item for the daily preview if it's a list
+    news_item = news_headlines.split("\n")[0].strip("- ").strip() if news_headlines else None
     
-    post_content = generate_initial_post_ai(availability, weather)
+    post_content = generate_initial_post_ai(availability, weather, news_item=news_item)
     
     if not post_content:
         template = random.choice(TEMPLATES)
@@ -600,98 +634,102 @@ def main_generate_week():
     gsheet_rows = [] # Fix 1: Initialize batch list
 
     # ── NEWS INTEGRATION ──
-    print("📰 Fetching live Baguio news headlines...")
-    news_headlines = news_utils.fetch_baguio_news()
-    # Assume news_utils returns a list or a newline-separated string
-    news_list = [n.strip("- ").strip() for n in news_headlines.split("\n") if n.strip()]
-
-    # Industry Leader: GWS Content Calendar Initialization
-    print("📅 Content Calendar: Initializing Google Sheets (CK_Booking_2026_Calendar)...")
-    # Note: gws doesn't have a direct 'create-if-not-exists' helper for sheets yet, 
-    # but we can try to append anyway or create it via drive.
-    # For now, we'll assume the user has the sheet or we create a new one.
+    week_start_str = start_monday.strftime('%Y-%m-%d')
+    print(f"--- 📅 STARTING WEEKLY GENERATION FOR {week_start_str} (Persona: Kristine) ---")
     
-    # Industry Leader: Asset Management Initialization
-    week_str = datetime.now(MANILA_TZ).strftime("%B_W%U")
-    folder_name = f"CK_Booking_{week_str}"
-    print(f"📂 Asset Management: Initializing GDrive folder '{folder_name}'...")
-    # gws drive --create-folder is not standard, use gws drive files create
-    # But gws has a simplified helper for some things.
-    # We'll use the managed agent for the HEAVY lifting of "Create if not exists" logic
-    # but handle the rows via CLI for reliability.
+    weather = get_baguio_weather()
+    availability = get_availability_summary()
+    
+    # 🗞️ Fetch news once per day (cached in SQLite)
+    news_headlines = news_utils.fetch_baguio_news()
+    news_list = news_headlines.split("\n") if news_headlines else []
+    
+    batch_session_id = f"week-gen-{week_start_str}"
+    gdoc_content_list = [] # Store full data for Google Doc draft
+    gsheet_rows = []        # Dashboard rows
 
     for i in range(5): # Mon-Fri
         post_date = start_monday + timedelta(days=i)
         scheduled_time = post_date.replace(hour=9, minute=0, second=0, microsecond=0)
+        date_str = scheduled_time.strftime('%Y-%m-%d')
         
         # Explicit news item for this iteration
         news_item = news_list[i % len(news_list)] if news_list else "Local Baguio Highland Vibes"
-        
+
         # --- PURE FUNCTION PATTERN (LEGB FIX) ---
         def process_iteration(item=news_item, s_time=scheduled_time):
-            print(f"Generating post for {s_time.strftime('%Y-%m-%d')}...")
+            # Skip if a pending post already exists for this date
+            conn = db.get_db_connection()
+            existing = conn.execute(
+                "SELECT id FROM posts WHERE status='pending' AND scheduled_for LIKE ?",
+                (f"{date_str}%",)
+            ).fetchone()
+            conn.close()
+            if existing:
+                print(f"⏭️  Skipping {date_str} — pending post already exists.")
+                return False
+
+            print(f"Generating post for {date_str}...")
             
-            # 1. Trigger Design Workflow (Strict Caching first)
+            # 1. Trigger Design Workflow
             design_id, design_status = trigger_design_workflow(item)
             
-            # 2. Generate Caption with Narrative Cluster Context
+            # 2. Generate Caption
             full_context = f"{availability}\nNarrative Cluster: {item}"
             ai_data = generate_initial_post_ai(full_context, weather, session_id=batch_session_id)
             
             content = ai_data.get("post_text") if ai_data else None
-            visual_task = ai_data.get("visual_assignment", "Record a cinematic B-roll of the property.") if ai_data else "None"
+            visual_task = ai_data.get("visual_assignment", "Record a cinematic B-roll.") if ai_data else "None"
             
             if not content:
                 template = random.choice(TEMPLATES)
                 content = template.format(weather=weather, availability=availability)
             
-            # Use sentiment flagging
+            # Status check
             save_status = "pending"
             if design_status == "flagged":
                 content = f"[FLAGGED - MANUAL REVIEW REQUIRED]\n{content}"
-                save_status = "flagged"
             
-            # 3. Industry Leader: Accumulate rows for batch sync (Fix 1)
+            # Save to Database
+            db.save_post(
+                platform="facebook",
+                content=content,
+                scheduled_for=s_time.isoformat(),
+                status=save_status,
+                media_path=design_id
+            )
+            
+            # 3. Add to GDoc Draft List (Full content)
+            gdoc_content_list.append({
+                "date": date_str,
+                "content": content,
+                "visual": visual_task
+            })
+            
+            # 4. Sync to Dashboard (GSheet summary)
+            headline = content.split('.')[0][:60]
             gsheet_rows.append([
-                s_time.strftime('%Y-%m-%d'),
-                content[:100].replace(',', ' '),
-                visual_task.replace(',', ' '),
-                save_status
+                date_str, headline, visual_task[:50].replace(',',' '), save_status
             ])
-            
-            db.save_post(platform="FB", content=content, media_path=design_id, scheduled_for=s_time.isoformat(), status=save_status)
-            
-            # Record crisis documents for the summary
-            if design_id and design_id.startswith("gdoc-review:"):
-                crisis_docs.append(f"• {s_time.strftime('%b %d')}: {design_id.replace('gdoc-review:', '')}")
-
             return True
 
-        # Execute iteration with captured values
-        process_iteration()
-        post_count += 1
+        if process_iteration():
+            time.sleep(12) # Cadence
+
+    # 📝 Final Step: Create Google Doc Draft Review
+    if gdoc_content_list:
+        sync_batch_to_gdoc(start_monday, gdoc_content_list)
         
-        # Safety: Rate Limiting & Cadence
-        print("⏳ Adhering to rate limits & cadence (12s sleep)...")
-        time.sleep(12)
-    
-    # Fix 1: Single Batch Sync to GSheets
+    # 🗒️ Dashboard Sync
     if gsheet_rows:
-        print(f"🗒️ GSheet Sync: Batching {len(gsheet_rows)} rows to Calendar...")
-        sync_args = [
-            "sheets", "+append", 
-            "--spreadsheet", "11kr3suLo8zZimRX58Is7mZD4KKm3AHT7s1hr25xCO7A", 
+        print(f"🗒️ GSheet Sync: Updating dashboard rows...")
+        run_gws_command([
+            "sheets", "+append",
+            "--spreadsheet", "11kr3suLo8zZimRX58Is7mZD4KKm3AHT7s1hr25xCO7A",
             "--json-values", json.dumps(gsheet_rows)
-        ]
-        run_gws_command(sync_args)
-        
-    crisis_block = "\n\n📋 **Crisis Drafts for Review (GDocs):**\n" + "\n".join(crisis_docs) if crisis_docs else ""
-    summary_msg = (
-        f"Week Generated!\n\n{post_count} posts have been queued for next week at 9:00 AM.\n\n"
-        f"Narrative Clusters processed: {len(news_list)}.{crisis_block}"
-    )
-    send_telegram_message(summary_msg)
-    print(f"Week generated: {post_count} posts saved to DB.")
+        ])
+
+    print(f"Week generated: {len(gdoc_content_list)} posts saved to DB and GDoc.")
 
 
 def main_daily_check():

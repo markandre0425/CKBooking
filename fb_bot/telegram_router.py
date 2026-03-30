@@ -10,10 +10,57 @@ import pytz
 manila_tz = pytz.timezone('Asia/Manila')
 from nl_parser import parse_booking
 from google_calendar_utils import check_availability, add_booking, list_bookings, get_philippine_holidays
+
+# --- Fallback CSV Logic for Google Calendar Errors ---
+def csv_check_availability(start_time, end_time):
+    import csv
+    from datetime import datetime as dt
+    if not CSV_FILE.exists():
+        return True
+    with open(CSV_FILE, 'r', encoding='utf-8') as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            b_start = dt.strptime(row['start_time'], '%Y-%m-%d')
+            b_end = dt.strptime(row['end_time'], '%Y-%m-%d')
+            s = dt.strptime(start_time, '%Y-%m-%d')
+            e = dt.strptime(end_time, '%Y-%m-%d')
+            # Overlap check
+            if s < b_end and e > b_start:
+                return False
+    return True
+
+def csv_add_booking(booking_info):
+    import csv
+    file_exists = CSV_FILE.exists()
+    with open(CSV_FILE, 'a', newline='', encoding='utf-8') as f:
+        headers = ['guest_name', 'start_time', 'end_time', 'vehicle', 'amount', 'visitors', 'dp']
+        writer = csv.DictWriter(f, fieldnames=headers)
+        if not file_exists:
+            writer.writeheader()
+        writer.writerow(booking_info)
+
+# --- Wrapper functions to make Google Calendar primary ---
+def check_availability_with_fallback(start_time, end_time):
+    try:
+        return check_availability(start_time, end_time)
+    except Exception as e:
+        print(f"[Fallback] Google Calendar check failed: {e}. Using CSV.")
+        return csv_check_availability(start_time, end_time)
+
+def add_booking_with_fallback(booking_info):
+    try:
+        add_booking(**booking_info)
+        csv_add_booking(booking_info)
+        return True
+    except Exception as e:
+        print(f"[Fallback] Google Calendar add failed: {e}. Using CSV.")
+        csv_add_booking(booking_info)
+        return True
+
 from image_utils import fill_receipt, fill_authorization
 
 BASE_DIR = Path(__file__).resolve().parent
-CSV_FILE = BASE_DIR / "bookings.csv"
+CSV_FILE = BASE_DIR.parent / "bookings.csv"
 
 # 2026 Philippine Holidays for Dynamic Pricing
 PH_HOLIDAYS_2026 = {
@@ -259,7 +306,7 @@ def main():
 
     # 3. Check Calendar Availability
     print(f"📅 Checking calendar for {checkin} to {checkout}...")
-    is_available = check_availability(checkin, checkout)
+    is_available = check_availability_with_fallback(checkin, checkout)
     
     if not is_available:
         print(f"❌ Error: Those dates are already BOOKED on the calendar. Please check other dates.")
@@ -275,7 +322,15 @@ def main():
 
     # 5. Add to Google Calendar
     print(f"📝 Syncing to Google Calendar...")
-    success = add_booking(guest, checkin, checkout, vehicle, amount, visitors, dp)
+    success = add_booking_with_fallback(dict(
+    guest_name=guest,
+    start_time=checkin,
+    end_time=checkout,
+    vehicle=vehicle,
+    amount=amount,
+    visitors=visitors,
+    dp=dp
+))
     
     if success:
         print(f"✅ Booking confirmed and synced to Google Calendar!")

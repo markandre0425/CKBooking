@@ -5,20 +5,32 @@ import requests
 from datetime import datetime, timedelta
 from pathlib import Path
 import pytz
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "fb_bot"))
+
+from root_env_config import load_root_env_file
+from telegram_formatting import build_plain_text_payload
 
 manila_tz = pytz.timezone('Asia/Manila')
 
 BASE_DIR = Path(__file__).resolve().parent
 CSV_FILE = BASE_DIR / "bookings.csv"
 
-# Telegram Config (matches fb_poster.py)
-BOT_TOKEN = "8283654864:AAEqybbruyDKx8KiTVGSWFz6WFZVmpZnN4s"
-GROUP_ID = -1003596103567
+load_root_env_file()
+
+BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
+GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", os.environ.get("OWNER_TELEGRAM_ID"))
+
+if not BOT_TOKEN or not GROUP_ID:
+    raise RuntimeError(
+        "Missing required environment variables in reminders.py: TELEGRAM_BOT_TOKEN, TELEGRAM_GROUP_ID/OWNER_TELEGRAM_ID"
+    )
 
 def send_telegram_message(text):
     """Sends a text message to the Telegram group."""
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {"chat_id": GROUP_ID, "text": text, "parse_mode": "HTML"}
+    payload = build_plain_text_payload(GROUP_ID, text)
     try:
         res = requests.post(url, json=payload, timeout=5)
         return res.json().get("ok")

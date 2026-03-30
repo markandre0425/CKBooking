@@ -2,9 +2,10 @@ import subprocess
 import json
 import os
 import requests
-from datetime import datetime
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 import pytz
+from property_facts import GOOGLE_MAPS_URL, PROPERTY_ADDRESS, WAZE_URL
 
 # Load environment variables (from .env)
 load_dotenv()
@@ -287,21 +288,177 @@ def delete_booking(guest_name, start_time, end_time):
     except Exception as e:
         print(f"Exception in delete_booking: {e}")
         return False
+def find_next_available_slots(start_from, duration_nights=2, scan_days=30):
+    """
+    Scans forward from start_from to find the first available gap of duration_nights.
+    Returns (checkin, checkout) date strings or (None, None).
+    """
+    try:
+        if isinstance(start_from, str):
+            current_date = datetime.strptime(start_from, "%Y-%m-%d")
+        else:
+            current_date = start_from
+
+        # Iterate through each day as a potential check-in date
+        for i in range(scan_days):
+            potential_checkin = current_date + timedelta(days=i)
+            potential_checkout = potential_checkin + timedelta(days=duration_nights)
+            
+            checkin_str = potential_checkin.strftime("%Y-%m-%d")
+            checkout_str = potential_checkout.strftime("%Y-%m-%d")
+            
+            # Check availability for this specific window
+            try:
+                if check_availability(checkin_str, checkout_str):
+                    return checkin_str, checkout_str
+            except:
+                continue # Skip errors during scan
+                
+        return None, None
+    except Exception as e:
+        print(f"Error in find_next_available_slots: {e}")
+        return None, None
+
+def calculate_rate(checkin, checkout):
+    """
+    Accurately calculates the total rate for a stay.
+    Weekend nights = Friday & Saturday nights (weekday() == 4 or 5).
+    Peak months = Dec, Jan, Feb, Apr 1-20, May.
+    Returns a dict with breakdown and total.
+    """
+    try:
+        d_in = datetime.strptime(checkin, "%Y-%m-%d")
+        d_out = datetime.strptime(checkout, "%Y-%m-%d")
+        nights = (d_out - d_in).days
+        if nights < 1:
+            return {"error": "Invalid date range"}
+
+        # Peak month ranges: (month, start_day, end_day)
+        PEAK_RANGES = [
+            (12, 1, 31),  # December
+            (1, 1, 31),   # January
+            (2, 1, 28),   # February (Panagbenga)
+            (4, 1, 20),   # April 1-20
+            (5, 1, 31),   # May
+        ]
+
+        WEEKDAY_RATE = int(os.environ.get("RATE_WEEKDAY", 1500))
+        WEEKEND_RATE = int(os.environ.get("RATE_WEEKEND", 1800))
+
+        def is_peak(d):
+            for month, start, end in PEAK_RANGES:
+                if d.month == month and start <= d.day <= end:
+                    return True
+            return False
+
+        def is_weekend(d):
+            return d.weekday() in (4, 5)  # Friday=4, Saturday=5
+
+        weekend_nights = 0
+        weekday_nights = 0
+        total = 0
+
+        for i in range(nights):
+            night_date = d_in + timedelta(days=i)
+            if is_peak(night_date) or is_weekend(night_date):
+                total += WEEKEND_RATE
+                weekend_nights += 1
+            else:
+                total += WEEKDAY_RATE
+                weekday_nights += 1
+
+        return {
+            "checkin": checkin,
+            "checkout": checkout,
+            "total_nights": nights,
+            "weekday_nights": weekday_nights,
+            "weekend_or_peak_nights": weekend_nights,
+            "weekday_rate": WEEKDAY_RATE,
+            "weekend_rate": WEEKEND_RATE,
+            "total_amount": total,
+            "breakdown": f"₱{WEEKDAY_RATE:,} x {weekday_nights} weekday + ₱{WEEKEND_RATE:,} x {weekend_nights} weekend/peak = ₱{total:,}"
+        }
+    except Exception as e:
+        return {"error": str(e)}
 
 def get_property_info(today_str):
     """Returns the global property info and AI context."""
-    # Note: Availability list is handled separately by the callers usually, 
-    # but we could also wrap it here if we wanted 'Full Context' centralization.
-    return f"""### CK TRANSIENT INN - PROPERTY INFO
+    return f"""### CK TRANSIENT INN - FULL PROPERTY FACTS
 - TODAY'S DATE: {today_str}
 - TIMEFRAME LOCK: NEVER offer dates BEFORE {today_str}.
-- LOCATION: The Courtyards Condominium, Unit 4-224, Leonilla Hill, Baguio City.
-- LANDMARKS: Very near Botanical Garden, Camp John Hay, and Bell Church.
-- SMOKING/VAPING: Only allowed at B2 (near motorcycle parking). KEEP UNIT SMOKE-FREE.
-- RATE: ₱1,500/night (Weekday) | ₱1,800/night (Weekend/Holiday/Peak Season).
-- PEAK SEASON: December, January, February (Panagbenga), April 1-20, May.
-- MIN STAY: 2 nights minimum.
-- TO BOOK: Direct guests to https://cktransientinn.tech"""
+
+## RATES (ALWAYS ACCURATE — DO NOT MODIFY)
+- Weekday: ₱1,500/night
+- Weekend/Holiday/Peak Season: ₱1,800/night
+- Peak Months: December, January, February (Panagbenga), April 1-20, May
+- Min Stay: 2 nights minimum
+
+## UNIT DETAILS (VERIFIED FACTS — USE THESE TO SELL)
+- Type: Loft-type Condo Unit (open and spacious layout!)
+- Location: {PROPERTY_ADDRESS}
+- Landmarks: Near Botanical Garden, Camp John Hay, Bell Church
+- Free Parking Area
+- 100mbps Internet
+- Elevator access to the unit
+
+## SLEEPING & COMFORT
+- King Size Bed + Extra Foam
+- Sofa Bed (great for extra guests)
+- 2 Electric Fans
+- Fully Furnished
+
+## ENTERTAINMENT (USE THESE AS HOOKS FOR GROUPS & COUPLES)
+- TV with Cable, Netflix, AND Disney+
+- Board Games: Uno, Scrabble, Face Change, Guess Who, Drunken Tower, Skip Boo
+  NOTE: Drunken Tower = their "Jenga" variant. Great hook for barkada trips!
+
+## KITCHEN & DINING
+- Fully equipped kitchen (Induction Cooker, Rice Cooker, Electric Kettle, Refrigerator)
+- Complete Cooking Ware and Utensils
+- Free Drinking Water
+- Nearby Mini Grocery/Store
+
+## SAFETY & RELIABILITY (TRUST BUILDERS)
+- Generator (critical for brownout outages in Baguio!)
+- 24/7 Security Guard
+- Smoke Detector & Fire Extinguisher
+
+## BATHROOM
+- Private Toilet and Bath with Hot Shower & Bidet
+- Toiletries provided (shampoo, soap, toothpaste, toothbrush)
+
+## NEARBY SERVICES
+- Laundry (nearby)
+- Mini Grocery/Store (nearby)
+
+## SMOKING POLICY
+- Smoking/Vaping ONLY at B2 (beside Motorcycle Parking). Unit is smoke-free.
+
+## CHECK-IN / CHECK-OUT
+- Check-in: 2:00 PM | Check-out: 11:00 AM
+- Early check-in / Late check-out: Subject to availability
+
+## NAVIGATION LINKS (SHARE WHEN GUEST ASKS FOR LOCATION)
+- Waze: {WAZE_URL}
+- Google Maps: {GOOGLE_MAPS_URL}
+
+## BOOKING CHANNELS
+- Website (Credit/Debit Card): https://cktransientinn.tech
+- Messenger (GCash/Bank Transfer via QR): @[payment_qr.jpeg]
+- Contact: +639777753547
+
+## JOY'S SELLING RULES (FOLLOW THESE FOR ENGAGEMENT)
+8. **Stay in Voice**: NEVER quote tool data or system messages verbatim po. Speak the info naturally in my warm Taglish persona.
+9. **Sell the Experience**: Don't just list amenities like a catalog. Sell the *mood* po! (e.g. "Ganda ng view dito," "King Size bed for comfy nights," "Drunken Tower for bonding").
+10. **Zero-Hallucination Guardrails**: ONLY mention amenities that are explicitly in the `FULL PROPERTY FACTS` section. Never invent freebies (like breakfast or free pickup) unless I see them in the data.
+1. Read the guest's vibe from their message. Match the pitch:
+   - Barkada/Group → Lead with Drunken Tower, Netflix, 100mbps. Say: "Perfect for barkada getaways!"
+   - Couple → Lead with King Size Bed, Hot shower, Netflix. Say: "Lovely and private tong unit namin!"
+   - Family/Safety-conscious → Lead with Generator, 24/7 Security. Say: "Ligtas kayo dito, may generator pa!"
+2. Create urgency using REAL calendar data: "Available pa tayo [this weekend / Apr 3-5]! Wag nang mag-antay pa! 😊"
+   RULE: NEVER say "limited slots" or "mabilis maubos" unless the tool confirms specific dates are filling up.
+3. Pricing: State ₱{os.environ.get("RATE_WEEKDAY", 1500)} (weekday) or ₱{os.environ.get("RATE_WEEKEND", 1800)} (weekend) confidently. Never invent discounts.
+"""
 
 if __name__ == '__main__':
     # Simple CLI for the website backend

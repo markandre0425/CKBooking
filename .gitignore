@@ -1,0 +1,13 @@
+.worktrees/
+.env
+*.db
+*.log
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+*.sqlite
+*.sqlite3
+*.swp
