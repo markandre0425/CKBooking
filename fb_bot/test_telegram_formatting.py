@@ -31,8 +31,10 @@ class TelegramFormattingTest(unittest.TestCase):
         parser_path = Path(__file__).resolve().parent / "refactored-group-bot-enhanced.py"
         parser_text = parser_path.read_text(encoding="utf-8")
 
-        self.assertIn(r"(?:🆔\s*)?", parser_text)
-        self.assertIn(r"FB ID", parser_text)
+        self.assertIn("extract_fb_guest_id", parser_text)
+        self.assertIn("_FB_GUEST_ID_RE", parser_text)
+        # Tight FB/ID token match (spaces/tabs only; not full \s) lives in the compiled pattern.
+        self.assertIn("FB[ \\t]*ID", parser_text)
 
 
 if __name__ == "__main__":

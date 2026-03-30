@@ -29,6 +29,29 @@ ROUTER = BASE_DIR / "telegram_router.py"
 
 WORKFLOW_DIR = BASE_DIR / "temp"
 
+# Match FB guest PSID in forwarded Telegram text (plain, emoji, or legacy Markdown).
+# Use [ \t] (not \s) between FB and ID so newlines cannot sneak into the match.
+_FB_GUEST_ID_RE = re.compile(
+    r"(?:🆔[ \t]*)?(?:\*\*)?[ \t]*FB[ \t]*ID[ \t]*(?:\*\*)?[ \t]*:[ \t]*(\d+)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def extract_fb_guest_id(reply_to_text: str) -> str | None:
+    """Return the Facebook guest PSID from a forwarded-owner message, or None."""
+    if not reply_to_text:
+        return None
+    m = _FB_GUEST_ID_RE.search(reply_to_text)
+    if m:
+        return m.group(1)
+    # Line-by-line fallback (avoids edge cases with long multiline bodies).
+    for line in reply_to_text.splitlines():
+        m = _FB_GUEST_ID_RE.match(line.strip())
+        if m:
+            return m.group(1)
+    return None
+
+
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle photo messages — if a pending FB post exists, use the photo for it."""
     print(f"DEBUG: Photo received from chat {update.message.chat_id}")
@@ -112,14 +135,15 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.message.reply_to_message:
         reply_to_text = update.message.reply_to_message.text or ""
         print(f"DEBUG: Reply-To Text Check: '{reply_to_text}'", flush=True)
-        # Match both legacy Markdown-forwarded text and new plain-text FB ID headers.
-        match = re.search(r"(?:🆔\s*)?(?:(?:\*\*)?FB ID(?:\*\*)?|FB ID): (\d+)", reply_to_text)
-        if match:
-            fb_guest_id = match.group(1)
+        fb_guest_id = extract_fb_guest_id(reply_to_text)
+        if fb_guest_id:
             response_text = update.message.text
-            print(f"🔄 Forwarding reply to FB Guest {fb_guest_id}")
+            print(f"🔄 Forwarding reply to FB Guest {fb_guest_id}", flush=True)
             if send_fb_message(fb_guest_id, response_text):
-                await update.message.reply_text(f"✅ Sent to Facebook Guest {fb_guest_id}")
+                try:
+                    await update.message.reply_text(f"✅ Sent to Facebook Guest {fb_guest_id}")
+                except Exception as e:
+                    print(f"DEBUG: Telegram confirm reply failed (FB send may still have worked): {e}", flush=True)
                 
                 # --- Learning Logic (Permanent & Real-time) ---
                 try:
@@ -147,9 +171,24 @@ async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 except Exception as e:
                     print(f"DEBUG: Failed to save learning context: {e}")
             else:
-                await update.message.reply_text("❌ Failed to send to Facebook.")
+                try:
+                    await update.message.reply_text("❌ Failed to send to Facebook.")
+                except Exception as e:
+                    print(f"DEBUG: Telegram failure reply failed: {e}", flush=True)
             return # Don't process further as a booking
-    
+        print(
+            "DEBUG: Reply to forwarded FB message but no FB ID line matched; not sending to Messenger.",
+            flush=True,
+        )
+        try:
+            await update.message.reply_text(
+                "⚠️ Could not find an FB ID in the message you replied to. "
+                "Reply directly to the bot's forward (the one that shows FB ID: …) and try again."
+            )
+        except Exception as e:
+            print(f"DEBUG: Telegram hint reply failed: {e}", flush=True)
+        return
+
     text_lower = text.lower().strip()
     
     # Auto-reply toggle logic
@@ -242,7 +281,7 @@ def send_fb_message(recipient_id, message_text):
         "message": {"text": message_text}
     }
     try:
-        response = requests.post(url, json=payload)
+        response = requests.post(url, json=payload, timeout=30)
         res_data = response.json()
         if response.status_code == 200:
             print(f"✅ Successfully forwarded message to FB Guest {recipient_id}")
