@@ -4,6 +4,11 @@
 *.log
 __pycache__/
 *.pyc
+
+# Runtime / generated (keep locally; do not commit)
+bookings.csv
+fb_bot/auto_reply_state.txt
+temp/
 *.pyo
 *.pyd
 .pytest_cache/
