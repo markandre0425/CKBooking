@@ -9,7 +9,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "fb_bot"))
 
-from root_env_config import load_root_env_file
+from env_config import load_root_env_file, require_env_vars
 from telegram_formatting import build_plain_text_payload
 
 manila_tz = pytz.timezone('Asia/Manila')
@@ -17,15 +17,12 @@ manila_tz = pytz.timezone('Asia/Manila')
 BASE_DIR = Path(__file__).resolve().parent
 CSV_FILE = BASE_DIR / "bookings.csv"
 
+# Load root .env explicitly as this is a root-level script.
 load_root_env_file()
+require_env_vars(["TELEGRAM_BOT_TOKEN", "OWNER_TELEGRAM_ID"], context_name="reminders.py")
 
 BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
 GROUP_ID = os.environ.get("TELEGRAM_GROUP_ID", os.environ.get("OWNER_TELEGRAM_ID"))
-
-if not BOT_TOKEN or not GROUP_ID:
-    raise RuntimeError(
-        "Missing required environment variables in reminders.py: TELEGRAM_BOT_TOKEN, TELEGRAM_GROUP_ID/OWNER_TELEGRAM_ID"
-    )
 
 def send_telegram_message(text):
     """Sends a text message to the Telegram group."""

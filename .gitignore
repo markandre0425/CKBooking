@@ -1,16 +1,19 @@
+# Core Git ignores
 .worktrees/
 .env
+.env.*
+*.env
 *.db
 *.log
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
 
 # Runtime / generated (keep locally; do not commit)
 bookings.csv
 fb_bot/auto_reply_state.txt
 temp/
-*.pyo
-*.pyd
 .pytest_cache/
 .mypy_cache/
 *.sqlite
@@ -19,5 +22,15 @@ temp/
 
 # Local agent / IDE noise (not part of app source)
 .agents/
+.claude/
+.gemini/
 skills/
 skills-lock.json
+
+# Local scripts / logs (if stored in root)
+*.log
+fb_poster.log
+fbauto.log
+reminders.log
+sync_calendar.log
+bot.log
