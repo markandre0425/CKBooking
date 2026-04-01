@@ -159,7 +159,7 @@ When a guest sends payment proof in Messenger, the bot should save it locally fo
 
 Recommended location:
 
-- `/home/andre/CKBOOKING/fb_bot/proofofpayment/<sender_id>/`
+- `/home/andre/CKBOOKING/fb_bot/proofofpayment/<sender_id>/` *if possible add their username from facebook*
 
 File naming rule:
 

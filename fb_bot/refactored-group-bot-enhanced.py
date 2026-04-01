@@ -447,7 +447,7 @@ def main():
 
     # Listen for any text with booking keywords
     text_handler = MessageHandler(
-        filters.TEXT & ~filters.COMMAND,
+        filters.TEXT,
         handle_message
     )
     app.add_handler(text_handler)

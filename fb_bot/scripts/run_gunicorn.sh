@@ -7,7 +7,7 @@ cd "$ROOT"
 VENV_PYTHON="${VENV_PYTHON:-/home/andre/venv/bin/python3}"
 PORT="${FB_BOT_PORT:-5006}"
 WORKERS="${GUNICORN_WORKERS:-2}"
-THREADS="${GUNICORN_THREADS:-1}"
+THREADS="${GUNICORN_THREADS:-10}"
 TIMEOUT="${GUNICORN_TIMEOUT:-120}"
 
 # gthread is required for --threads to take effect (sync workers ignore threads).
@@ -15,7 +15,7 @@ exec "$VENV_PYTHON" -m gunicorn \
   --worker-class gthread \
   --workers "$WORKERS" \
   --threads "$THREADS" \
-  --bind "0.0.0.0:${PORT}" \
+  --bind "127.0.0.1:${PORT}" \
   --timeout "$TIMEOUT" \
   --access-logfile - \
   --error-logfile - \

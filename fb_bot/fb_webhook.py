@@ -138,8 +138,8 @@ def get_static_response(query):
 
     # 1. Price / Rates
     if any(k in query.lower() for k in ["magkano", "how much", "rate", "price", "hm"]):
-        return "Our rates are:\n- ₱1,500 on regular weekdays\n- ₱1,800 on weekends, holidays, and peak season. \nThat's the base rate for 2 guests. 2 nights minimum stay required."
-    
+    # return "Our rates are:\n- ₱1,500 on regular weekdays\n- ₱1,800 on weekends, holidays, and peak season. \nThat's the base rate for 2 guests. 2 nights minimum stay required."
+        return "Rate (can accommodate max 5-6pax)\n1,500/Night 1-2 pax plus 500 extra pax (Weekdays Rate) (Mon - Thurs)\n1,800/Night 1- 2 pax plus 600 extra pax (Weekends Rate) (Friday - Sunday)\n\n\nDifferent Rate for:\nPeak Season\nLong Weekend\nFebruary (Panagbenga) and December"
     # 2. Location
     if any(k in q for k in ["saan", "location", "address", "map", "nasaan", "papunta"]):
         return get_location_response()
