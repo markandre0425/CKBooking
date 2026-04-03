@@ -13,10 +13,19 @@ import pytz
 manila_tz = pytz.timezone('Asia/Manila')
 
 BASE_DIR = Path(__file__).resolve().parent
+ASSETS_DIR = BASE_DIR / "assets"
 TEMP_DIR = BASE_DIR / "temp"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)  # Ensure temp dir always exists
-AUTH_TEMPLATE = BASE_DIR / "authorization.png"
-RECEIPT_TEMPLATE = BASE_DIR / "Receipt.png"
+
+def _resolve_template(filename):
+    """Prefer the current assets location, but support legacy root-level paths."""
+    asset_path = ASSETS_DIR / filename
+    if asset_path.exists():
+        return asset_path
+    return BASE_DIR / filename
+
+AUTH_TEMPLATE = _resolve_template("authorization.png")
+RECEIPT_TEMPLATE = _resolve_template("Receipt.png")
 
 # ── CONFIGURATION TABLES ────────────────────────────────────────────────────
 RECEIPT_CONFIG = {

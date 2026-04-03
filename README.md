@@ -5,7 +5,7 @@ This repository contains the CK Transient Inn automation infrastructure. The `v2
 ## Core Structure
 
 - `fb_bot/`: Facebook Messenger webhook bot and specialized helpers.
-- `fb_post/`: Facebook post generation and promotional utilities.
+- `fb_post/`: Facebook post generation and promotional utilities, including `fb_post/fb_poster.py`.
 - root-level: Operational scripts (`reminders.py`, `inspect_db.py`, `db_tool.py`).
 
 ## Configuration System
@@ -35,7 +35,7 @@ Access the SQLite database through the canonical helper:
 
 ## PM2 & Deployment
 
-- Bot entrypoint: `fb_bot/scripts/run_gunicorn.sh` (Port 5006).
+- Bot entrypoint: `fb_bot/scripts/run_gunicorn.sh` (Port `5001` in `v2` via `ecosystem.config.js`).
 - Interpretation: Always use `/home/andre/venv/bin/python3` for consistency.
 
 ---

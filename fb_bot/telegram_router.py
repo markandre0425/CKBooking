@@ -115,12 +115,38 @@ def check_availability_with_fallback(start_time, end_time):
         print(f"[Safe default] Occupancy check failed: {e}. Treating dates as blocked.")
         return False
 
+def _maybe_print_gws_auth_reauth_hint(exc: Exception):
+    """
+    When gws token/auth fails, guide the operator to re-auth.
+    Keep this lightweight because router stdout is sent to Telegram.
+    """
+    msg = str(exc).lower()
+    # Typical patterns:
+    # - "Authentication failed: Failed to get token..."
+    # - "token cache: Permission denied (os error 13)"
+    is_token_issue = (
+        ("authentication failed" in msg)
+        or ("failed to get token" in msg)
+        or ("token cache" in msg)
+        or ("token" in msg and ("auth" in msg or "permission denied" in msg))
+    )
+    if not is_token_issue:
+        return
+
+    print(
+        "⚠️ Google Calendar authentication/token issue detected.\n"
+        "Please re-auth by running:\n"
+        "  gws auth login\n"
+        "Then try the booking again."
+    )
+
 def add_booking_with_fallback(booking_info):
     try:
         add_booking(**booking_info)
         csv_add_booking(booking_info)
         return True
     except Exception as e:
+        _maybe_print_gws_auth_reauth_hint(e)
         print(f"[Fallback] Google Calendar add failed: {e}. Using CSV.")
         csv_add_booking(booking_info)
         return True
