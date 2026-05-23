@@ -13,6 +13,13 @@ import booking_conflicts
 manila_tz = pytz.timezone('Asia/Manila')
 from nl_parser import parse_booking
 from google_calendar_utils import add_booking, list_bookings, get_philippine_holidays, calculate_rate, get_raw_bookings
+from botpkg import config as app_config
+from botpkg.router_intents import (
+    handle_book_intent,
+    handle_cancel_intent,
+    handle_check_intent,
+    handle_report_intent,
+)
 
 # --- Fallback CSV Logic for Google Calendar Errors ---
 def _csv_row_date_range(row):
@@ -153,8 +160,8 @@ def add_booking_with_fallback(booking_info):
 
 from image_utils import fill_receipt, fill_authorization
 
-BASE_DIR = Path(__file__).resolve().parent
-CSV_FILE = BASE_DIR.parent / "bookings.csv"
+BASE_DIR = app_config.BASE_DIR
+CSV_FILE = app_config.BOOKINGS_CSV_PATH
 ROUTER_JSON_PREFIX = "__CK_ROUTER_JSON__="
 
 # 2026 Philippine Holidays for Dynamic Pricing
@@ -404,15 +411,39 @@ def _insert_booking_override_row(conn, booking_data, source_conflict_chat_id=Non
 
 def _generate_forcebook_assets(booking_data):
     warnings = []
+
+    def _validate_output(path_obj, label):
+        if not path_obj:
+            warnings.append(f"{label} error: generator returned no file path")
+            return None
+        path_obj = Path(path_obj)
+        if not path_obj.exists():
+            warnings.append(f"{label} error: file was not created ({path_obj})")
+            return None
+        if path_obj.stat().st_size <= 0:
+            warnings.append(f"{label} error: file is empty ({path_obj})")
+            return None
+        return path_obj
+
+    receipt_path = None
+    authorization_path = None
+
     try:
-        fill_receipt(booking_data)
+        receipt_path = _validate_output(fill_receipt(booking_data), "Receipt")
     except Exception as e:
         warnings.append(f"Receipt error: {e}")
+
     try:
-        fill_authorization(booking_data)
+        authorization_path = _validate_output(fill_authorization(booking_data), "Authorization")
     except Exception as e:
         warnings.append(f"Authorization error: {e}")
-    return warnings
+
+    return {
+        "warnings": warnings,
+        "receipt_path": str(receipt_path) if receipt_path else None,
+        "authorization_path": str(authorization_path) if authorization_path else None,
+    }
+
 
 
 def record_forcebook_override(booking_data):
@@ -454,7 +485,8 @@ def record_forcebook_override(booking_data):
         if conn:
             conn.close()
 
-    warnings = _generate_forcebook_assets(booking_data)
+    assets = _generate_forcebook_assets(booking_data)
+    warnings = assets.get("warnings", [])
     if not warnings:
         message_lines.append("Receipt and authorization: generated")
         return {
@@ -462,6 +494,10 @@ def record_forcebook_override(booking_data):
             "calendar_sync": "skipped",
             "local_status": "FORCEBOOK_OVERRIDE",
             "message": "\n".join(message_lines),
+            "asset_paths": {
+                "receipt_path": assets.get("receipt_path"),
+                "authorization_path": assets.get("authorization_path"),
+            },
         }
 
     message_lines.append("Local booking recorded, but image generation failed.")
@@ -471,6 +507,10 @@ def record_forcebook_override(booking_data):
         "calendar_sync": "skipped",
         "local_status": "FORCEBOOK_OVERRIDE",
         "message": "\n".join(message_lines),
+        "asset_paths": {
+            "receipt_path": assets.get("receipt_path"),
+            "authorization_path": assets.get("authorization_path"),
+        },
     }
 
 
@@ -527,7 +567,8 @@ def forcebook_pending_conflict(chat_id, bot_message_id, ttl_minutes=15):
         if conn:
             conn.close()
 
-    warnings = _generate_forcebook_assets(booking_data)
+    assets = _generate_forcebook_assets(booking_data)
+    warnings = assets.get("warnings", [])
     message_lines = [
         "⚠️ Forcebook override recorded.",
         "Status: local double-booking override",
@@ -544,6 +585,10 @@ def forcebook_pending_conflict(chat_id, bot_message_id, ttl_minutes=15):
         "local_status": "FORCEBOOK_OVERRIDE",
         "booking_data": booking_data,
         "message": "\n".join(message_lines),
+        "asset_paths": {
+            "receipt_path": assets.get("receipt_path"),
+            "authorization_path": assets.get("authorization_path"),
+        },
     }
 
 
@@ -604,21 +649,28 @@ def void_forcebook_override(booking_data, source_conflict_chat_id=None, source_c
         ),
     }
 
+
+
 def main():
+    run_id = (os.environ.get("CK_RUN_ID", "") or "").strip()
     if len(sys.argv) < 2:
-        print("Usage: telegram_router.py <command_text>")
+        if os.environ.get("CK_ROUTER_SUPPRESS_USAGE", "").strip().lower() not in ("1", "true", "yes"):
+            print("Usage: telegram_router.py <command_text>")
         sys.exit(1)
-    
+
     command_text = sys.argv[1]
-    print(f"DEBUG: Processing command: {command_text}")
-    
-    # 1. Parse using AI
+    dry_run = os.environ.get("CK_DRY_RUN", "").strip().lower() in ("1", "true", "yes")
+    if run_id:
+        print(f"DEBUG_ROUTER_START run_id={run_id} command={command_text}")
+    else:
+        print(f"DEBUG: Processing command: {command_text}")
+
     booking_data = parse_booking(command_text)
-    
+
     if "error" in booking_data:
         print(f"❌ Error during parsing: {booking_data['error']}")
         sys.exit(1)
-    
+
     booking_data = attach_source_context(booking_data, load_source_context_from_env())
     booking_data = normalize_booking_intent(booking_data)
     booking_data = normalize_booking_fields(booking_data)
@@ -626,199 +678,33 @@ def main():
     checkin = booking_data.get("checkin")
     checkout = booking_data.get("checkout")
 
-    # Handle CHECK intent
     if intent == "check":
-        if not checkin:
-            checkin = "today"
-        if not checkout:
-            checkout = "next week"
-        
-        print(f"🔍 Fetching bookings from {checkin} to {checkout}...")
-        summary = list_bookings(checkin, checkout)
-        print(f"\n{summary}")
+        handle_check_intent(checkin, checkout)
         return
 
-    # Handle CANCEL intent
     if intent == "cancel":
-        guest = booking_data.get("guest")
-        if not all([guest, checkin]):
-             print(f"❌ Error: Missing Guest or Check-in date for cancellation.")
-             sys.exit(1)
-        
-        print(f"🗑️ Attempting to cancel booking for {guest} on {checkin}...")
-        from google_calendar_utils import delete_booking
-        success = delete_booking(guest, checkin, checkout or checkin)
-        
-        if success:
-             # Update CSV
-             try:
-                 temp_rows = []
-                 found = False
-                 with open(CSV_FILE, mode='r', encoding='utf-8') as f:
-                     reader = csv.DictReader(f)
-                     headers = [h.strip() if h else h for h in reader.fieldnames]
-                     for row in reader:
-                         # Safely clean up keys and values, ignoring extra columns (lists)
-                         r_guest = str(row.get("Guest") or "").strip()
-                         r_checkin = str(row.get("Check-in") or "").strip()
-                         
-                         if r_guest.lower() == guest.lower() and r_checkin == checkin:
-                             row["Status"] = "CANCELLED"
-                             found = True
-                         temp_rows.append(row)
-                 
-                 if found:
-                     with open(CSV_FILE, mode='w', newline='', encoding='utf-8') as f:
-                         writer = csv.DictWriter(f, fieldnames=headers)
-                         writer.writeheader()
-                         writer.writerows(temp_rows)
-                     print(f"✅ Booking cancelled in CSV and Google Calendar!")
-                 else:
-                     print(f"⚠️ Calendar event deleted, but couldn't find exact match in CSV.")
-             except Exception as e:
-                 print(f"DEBUG: Error updating CSV during cancel: {e}")
-        else:
-             print(f"❌ Could not find or delete booking on Google Calendar.")
+        handle_cancel_intent(booking_data, checkin, checkout, dry_run, CSV_FILE)
         return
 
-    # Handle REPORT intent
     if intent == "report":
-        if not checkin:
-            print(f"❌ Error: Please specify a month for the report (e.g., 'pa report March')")
-            return
-            
-        target_month = datetime.strptime(checkin, "%Y-%m-%d").strftime("%Y-%m")
-        print(f"📊 Generating financial report for {datetime.strptime(checkin, '%Y-%m-%d').strftime('%B %Y')}...")
-        
-        try:
-            total_revenue = 0
-            booking_count = 0
-            cancelled_count = 0
-            
-            if not os.path.exists(CSV_FILE):
-                print("No data found to generate report.")
-                return
-
-            with open(CSV_FILE, mode='r', encoding='utf-8') as f:
-                reader = csv.DictReader(f)
-                for row in reader:
-                    # Clean up keys and values safely, handling possible list values from extra columns
-                    cleaned_row = {}
-                    for k, v in row.items():
-                        if k is None: continue # Skip extra columns
-                        cleaned_k = k.strip() if isinstance(k, str) else k
-                        cleaned_v = v.strip() if isinstance(v, str) else v
-                        cleaned_row[cleaned_k] = cleaned_v
-                    
-                    row_checkin = cleaned_row.get("Check-in", "")
-                    if row_checkin.startswith(target_month):
-                        status = cleaned_row.get("Status", "Confirmed")
-                        if status == "CANCELLED":
-                            cancelled_count += 1
-                        else:
-                            try:
-                                amt = int(cleaned_row.get("Amount", 0))
-                                total_revenue += amt
-                                booking_count += 1
-                            except:
-                                pass
-                                
-            print(f"\n--- 📈 {datetime.strptime(checkin, '%Y-%m-%d').strftime('%B %Y')} Summary ---")
-            print(f"✅ Confirmed Bookings: {booking_count}")
-            print(f"❌ Cancelled Bookings: {cancelled_count}")
-            print(f"💰 Total Revenue: ₱{total_revenue:,}")
-            if booking_count > 0:
-                print(f"Average Revenue/Booking: ₱{int(total_revenue/booking_count):,}")
-            print("-" * 30)
-            
-        except Exception as e:
-            print(f"DEBUG: Error generating report: {e}")
+        handle_report_intent(checkin, CSV_FILE)
         return
 
-    # Handle BOOK intent
-    guest = booking_data.get("guest")
-    amount = booking_data.get("amount")
-    vehicle = booking_data.get("vehicle", "Not provided")
-    visitors = booking_data.get("visitors", "")
-    dp = booking_data.get("dp", "")
-
-    # Auto-calculate price if not provided
-    if not amount and checkin and checkout:
-        calculated = calculate_price(checkin, checkout)
-        if calculated > 0:
-            amount = str(calculated)
-            booking_data["amount"] = amount
-            print(f"💰 Auto-calculated price: {amount} (including holiday/weekend premiums)")
-
-    if not all([guest, checkin, checkout]):
-        print(f"❌ Error: Missing critical details (Guest: {guest}, Check-in: {checkin}, Check-out: {checkout})")
-        sys.exit(1)
-
-    # 3. Check Calendar Availability
-    print(f"📅 Checking occupancy for {checkin} to {checkout}...")
-    blocker_label = ""
-    try:
-        calendar_events, overrides, timeline = _load_occupancy_window(checkin, checkout)
-        is_available = not availability_timeline.has_overlap(timeline, checkin, checkout)
-        blocker_label = availability_timeline.blocker_summary(timeline, checkin, checkout)
-    except Exception as e:
-        print(f"DEBUG: Occupancy check failed: {e}")
-        is_available = False
-    
-    if not is_available:
-        conflict = build_conflict_result(
-            booking_data,
-            find_next_available_range(checkin, checkout),
-            blocker_label=blocker_label,
-        )
-        sys.exit(emit_router_result(conflict, exit_code=2))
-    
-    # 4. Log Locally & Generate Images (Always if parsing is successful)
-    print(f"💾 Recording booking locally...")
-    log_booking_local(booking_data)
-    
-    print(f"🎨 Generating receipt and authorization...")
-    fill_receipt(booking_data)
-    fill_authorization(booking_data)
-
-    # 5. Add to Google Calendar
-    print(f"📝 Syncing to Google Calendar...")
-    success = add_booking_with_fallback(dict(
-    guest_name=guest,
-    start_time=checkin,
-    end_time=checkout,
-    vehicle=vehicle,
-    amount=amount,
-    visitors=visitors,
-    dp=dp
-))
-    
-    if success:
-        print(f"✅ Booking confirmed and synced to Google Calendar!")
-    else:
-        print(f"⚠️ Warning: Failed to sync to Google Calendar, but local records and images are ready.")
-
-    # 5. Final Output for Bot
-    print("\n--- Summary ---")
-    print(f"Guest: {guest}")
-    if booking_data.get("fb_name"):
-        fb_line = f"Facebook: {booking_data['fb_name']}"
-        if booking_data.get("fb_id"):
-            fb_line += f" (ID: {booking_data['fb_id']})"
-        print(fb_line)
-    if visitors: print(f"Visitors: {visitors}")
-    
-    try:
-        in_dt = datetime.strptime(checkin, '%Y-%m-%d')
-        out_dt = datetime.strptime(checkout, '%Y-%m-%d')
-        formatted_dates = f"{in_dt.strftime('%B %d, %Y')} to {out_dt.strftime('%B %d, %Y')}"
-    except:
-        formatted_dates = f"{checkin} to {checkout}"
-        
-    print(f"Dates: {formatted_dates}")
-    print(f"Vehicle: {vehicle}")
-    print(f"Total Amount: {amount}")
-    if dp: print(f"Downpayment: {dp}")
+    handle_book_intent(
+        booking_data,
+        checkin,
+        checkout,
+        dry_run,
+        calculate_price_fn=calculate_price,
+        load_occupancy_window_fn=_load_occupancy_window,
+        build_conflict_result_fn=build_conflict_result,
+        find_next_available_range_fn=find_next_available_range,
+        emit_router_result_fn=emit_router_result,
+        log_booking_local_fn=log_booking_local,
+        fill_receipt_fn=fill_receipt,
+        fill_authorization_fn=fill_authorization,
+        add_booking_with_fallback_fn=add_booking_with_fallback,
+    )
 
 if __name__ == "__main__":
     main()

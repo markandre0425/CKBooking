@@ -477,5 +477,45 @@ class ForcebookConflictsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(message.photo_captions, ["🧾 Booking Receipt", "📄 Authorization Letter"])
 
 
+
+    def test_generate_forcebook_assets_warns_when_generators_return_none(self):
+        with (
+            patch.object(telegram_router, "fill_receipt", return_value=None),
+            patch.object(telegram_router, "fill_authorization", return_value=None),
+        ):
+            assets = telegram_router._generate_forcebook_assets(
+                {
+                    "guest": "Andre",
+                    "checkin": "2026-04-03",
+                    "checkout": "2026-04-06",
+                }
+            )
+
+        self.assertTrue(any("Receipt error" in w for w in assets["warnings"]))
+        self.assertTrue(any("Authorization error" in w for w in assets["warnings"]))
+
+    def test_generate_forcebook_assets_creates_receipt_alias_when_successful(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            receipt = Path(tmpdir) / "temp_receipt.png"
+            auth = Path(tmpdir) / "temp_authorization.png"
+            receipt.write_bytes(b"receipt")
+            auth.write_bytes(b"auth")
+
+            with (
+                patch.object(telegram_router, "fill_receipt", return_value=receipt),
+                patch.object(telegram_router, "fill_authorization", return_value=auth),
+            ):
+                assets = telegram_router._generate_forcebook_assets(
+                    {
+                        "guest": "Andre",
+                        "checkin": "2026-04-03",
+                        "checkout": "2026-04-06",
+                    }
+                )
+
+            self.assertEqual(assets["warnings"], [])
+            self.assertTrue(assets["receipt_path"] and assets["authorization_path"])
+            self.assertFalse((Path(tmpdir) / "Receipt.png").exists())
+
 if __name__ == "__main__":
     unittest.main()

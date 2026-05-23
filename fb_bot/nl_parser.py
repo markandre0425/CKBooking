@@ -7,33 +7,27 @@ import re
 OPENCLAW_BIN = "/home/andre/.npm-global/bin/openclaw"
 
 from datetime import datetime, timedelta
+import pytz
+
+manila_tz = pytz.timezone("Asia/Manila")
 
 def preprocess_dates(nl, now=None):
-    # now: datetime obj (default: today)
-    now = now or datetime.now()
-    nl = nl.lower()
-    replacements = {
-        'today': now.strftime('%Y-%m-%d'),
-        'tomorrow': (now + timedelta(days=1)).strftime('%Y-%m-%d'),
-        'tonight': now.strftime('%Y-%m-%d'),
-        'yesterday': (now - timedelta(days=1)).strftime('%Y-%m-%d')
-        # Extend as needed.
-    }
-    for word, date in replacements.items():
-        nl = re.sub(r'\b'+word+r'\b', date, nl)
+    # Keep user text intact; rely on prompt context (Today's date) for relative-date resolution.
+    # This avoids corrupting proper names like "Tomorrow Manalo".
     return nl
+
 
 def parse_booking(text):
     """
     Parses a natural language booking request using OpenClaw Agent.
     """
-    # Patch in today's date here (you may pull this from config/env/script):
-    today = datetime(2026, 3, 16)
+    # Use real current date in Asia/Manila for relative words like today/tomorrow
+    today = datetime.now(manila_tz)
     text_processed = preprocess_dates(text, today)
     prompt = f"""
     Return ONLY a JSON object (no markdown, no extra text) with the following keys for this booking request.
     
-    Today's date is: 2026-03-16
+    Today's date is: {today.strftime("%Y-%m-%d")}
     
     Keys:
     - intent: "book" (add booking), "check" (list dates), "cancel" (remove booking), or "report" (financial summary)
@@ -45,7 +39,7 @@ def parse_booking(text):
     - visitors: Extra names. Use "Name (Age)" format. Separate with semicolons (;).
     - dp: Downpayment
     
-    If specific year isn't mentioned, assume 2026. If only a month is mentioned (e.g., "March"), 
+    If specific year isn't mentioned, assume {today.year}. If only a month is mentioned (e.g., "March"), 
     set checkin to the 1st of that month and checkout to the last day of that month.
     
     IMPORTANT: For 'guest' and 'visitors', DO NOT uses commas to separate people; use semicolons ONLY. Example: "John Doe (25); Jane Smith".

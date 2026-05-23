@@ -1,0 +1,20 @@
+{
+  "counts": {
+    "invalid_signature": 3,
+    "ai_failed_or_empty": 1,
+    "telegram_forward_fail": 1,
+    "fb_send_dead_letter": 17661
+  },
+  "last_event_ts": {
+    "invalid_signature": "2026-04-07T15:30:31.353076+08:00",
+    "telegram_forward_fail": "2026-04-06T13:47:43.971721+08:00",
+    "ai_failed_or_empty": "2026-04-06T13:47:43.972976+08:00",
+    "fb_send_dead_letter": "2026-05-23T14:01:30.490432+08:00"
+  },
+  "last_alert_ts": {
+    "invalid_signature": "2026-04-07T15:30:31.353429+08:00",
+    "ai_failed_or_empty": "2026-04-06T13:47:43.973157+08:00",
+    "telegram_forward_fail": "2026-04-06T13:47:50.935690+08:00",
+    "fb_send_failed": "2026-05-23T14:00:06.480245+08:00"
+  }
+}

@@ -7,12 +7,20 @@ import subprocess
 import sys
 import tempfile
 import json
+import asyncio
+import random
+import time
+import uuid
+import threading
 from pathlib import Path
 from telegram import Update
 from telegram.ext import Application, CommandHandler, MessageHandler, ContextTypes, filters
 import db
 import booking_conflicts
 import telegram_router
+import fb_webhook
+from botpkg import tg_message_handlers
+from botpkg import config as app_config
 from env_config import load_bot_env_file, require_env_vars
 
 load_bot_env_file()
@@ -28,10 +36,67 @@ OWNER_TELEGRAM_ID = int(os.environ.get("OWNER_TELEGRAM_ID", "0") or "0")
 # Token for Facebook API
 FB_PAGE_ACCESS_TOKEN = os.environ.get("FB_PAGE_ACCESS_TOKEN")
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = app_config.BASE_DIR
 ROUTER = BASE_DIR / "telegram_router.py"
 
-WORKFLOW_DIR = BASE_DIR / "temp"
+WORKFLOW_DIR = app_config.WORKFLOW_DIR
+HEARTBEAT_FILE = app_config.HEARTBEAT_FILE
+
+NETWORK_ERROR_MARKERS = (
+    "connecterror",
+    "networkerror",
+    "all connection attempts failed",
+)
+NETWORK_WARN_THROTTLE_SEC = app_config.TELEGRAM_NETWORK_WARN_THROTTLE_SEC
+POLL_RETRY_BASE_SEC = app_config.TELEGRAM_POLL_RETRY_BASE_SEC
+POLL_RETRY_MAX_SEC = app_config.TELEGRAM_POLL_RETRY_MAX_SEC
+HEARTBEAT_KEEPALIVE_SEC = int(os.environ.get("TG_HEARTBEAT_KEEPALIVE_SEC", "30") or "30")
+
+_network_warn_last_ts = 0.0
+_network_warn_suppressed = 0
+
+
+def is_network_error_message(msg: str) -> bool:
+    low = (msg or "").lower()
+    return any(marker in low for marker in NETWORK_ERROR_MARKERS)
+
+
+def log_network_warning(prefix: str, msg: str):
+    global _network_warn_last_ts, _network_warn_suppressed
+    now = time.time()
+    elapsed = now - _network_warn_last_ts
+    if _network_warn_last_ts > 0 and elapsed < NETWORK_WARN_THROTTLE_SEC:
+        _network_warn_suppressed += 1
+        return
+    if _network_warn_suppressed:
+        print(
+            f"{prefix}_SUMMARY: suppressed={_network_warn_suppressed} within_throttle={NETWORK_WARN_THROTTLE_SEC}s",
+            flush=True,
+        )
+        _network_warn_suppressed = 0
+    print(f"{prefix}: {msg}", flush=True)
+    _network_warn_last_ts = now
+
+
+def write_heartbeat(tag: str):
+    try:
+        WORKFLOW_DIR.mkdir(parents=True, exist_ok=True)
+        HEARTBEAT_FILE.write_text(f"{int(time.time())}|{tag}\n")
+    except Exception as exc:
+        print(f"WARN_HEARTBEAT_WRITE: {exc}", flush=True)
+
+def heartbeat_keepalive_loop(stop_event: threading.Event):
+    interval = max(5, HEARTBEAT_KEEPALIVE_SEC)
+    while not stop_event.wait(interval):
+        write_heartbeat("polling_alive")
+
+
+def compute_poll_retry_sleep(retry_count: int) -> tuple[float, float, float]:
+    exp = min(max(retry_count - 1, 0), 6)
+    backoff = min(POLL_RETRY_MAX_SEC, POLL_RETRY_BASE_SEC * (2 ** exp))
+    jitter = random.uniform(0, min(3.0, backoff * 0.2))
+    return backoff, jitter, backoff + jitter
+
 
 # Match FB guest PSID in forwarded Telegram text (plain, emoji, or legacy Markdown).
 # Use [ \t] (not \s) between FB and ID so newlines cannot sneak into the match.
@@ -92,6 +157,29 @@ def is_owner(update: Update) -> bool:
     return bool(user and user.id == OWNER_TELEGRAM_ID)
 
 
+async def process_fb_reply_if_any(update: Update, text: str) -> bool:
+    """If owner replies to a forwarded FB thread, relay that reply back to Facebook."""
+    if not update.message or not update.message.reply_to_message:
+        return False
+
+    replied_text = update.message.reply_to_message.text or ""
+    fb_guest_id = extract_fb_guest_id(replied_text)
+    if not fb_guest_id:
+        return False
+
+    outbound = (text or "").strip()
+    if not outbound:
+        await update.message.reply_text("⚠️ Empty reply. Please type a message to send to the guest.")
+        return True
+
+    ok = send_fb_message(fb_guest_id, outbound)
+    if ok:
+        await update.message.reply_text("✅ Sent to Facebook guest.")
+    else:
+        await update.message.reply_text("❌ Failed to send to Facebook guest. Check logs.")
+    return True
+
+
 def parse_router_output(output: str):
     payload = None
     clean_lines = []
@@ -108,22 +196,91 @@ def parse_router_output(output: str):
     return payload, clean_output
 
 
-async def send_generated_booking_assets(message):
+def _mark_fb_lead_booked_from_router_payload(router_payload: dict) -> tuple[bool, str]:
+    try:
+        if not isinstance(router_payload, dict):
+            return False, "no_payload"
+
+        status = str(router_payload.get("status") or "").lower()
+        if status not in {"booked", "booked_local", "ok", "success", "forcebook_confirmed"}:
+            return False, f"status={status or 'n/a'}"
+
+        booking_data = router_payload.get("booking_data") if isinstance(router_payload.get("booking_data"), dict) else {}
+        fb_id = str(booking_data.get("fb_id") or "").strip()
+        if not fb_id:
+            return False, "missing_fb_id"
+
+        changed = fb_webhook.mark_lead_booked(fb_id)
+        return changed, f"fb_id={fb_id}"
+    except Exception as e:
+        return False, f"error={e}"
+
+
+async def send_generated_booking_assets(message, asset_paths=None):
     import time
 
     current_time = time.time()
 
-    receipt_path = WORKFLOW_DIR / "temp_receipt.png"
-    if receipt_path.exists() and (current_time - os.path.getmtime(receipt_path) < 30):
-        with open(receipt_path, "rb") as handle:
-            await message.reply_photo(photo=handle, caption="🧾 Booking Receipt")
+    def _resolve(path_str, fallback_name):
+        if path_str:
+            return Path(path_str)
+        return WORKFLOW_DIR / fallback_name
 
-    auth_path = WORKFLOW_DIR / "temp_authorization.png"
-    if auth_path.exists() and (current_time - os.path.getmtime(auth_path) < 30):
-        with open(auth_path, "rb") as handle:
-            await message.reply_photo(photo=handle, caption="📄 Authorization Letter")
+    async def _send_media_with_retry(path_obj: Path, caption: str):
+        last_err = None
+        for attempt in range(1, 4):
+            try:
+                with open(path_obj, "rb") as handle:
+                    await message.reply_photo(
+                        photo=handle,
+                        caption=caption,
+                        connect_timeout=20,
+                        read_timeout=60,
+                        write_timeout=60,
+                        pool_timeout=60,
+                    )
+                print(
+                    "BOOKING_ASSET_SEND_OK path=%s mode=photo attempt=%s" % (path_obj, attempt),
+                    flush=True,
+                )
+                return
+            except Exception as e:
+                last_err = e
+                print(
+                    "BOOKING_ASSET_SEND_RETRY path=%s mode=photo attempt=%s error=%s" % (path_obj, attempt, e),
+                    flush=True,
+                )
+                await asyncio.sleep(min(2 * attempt, 5))
 
+        try:
+            with open(path_obj, "rb") as handle:
+                await message.reply_document(
+                    document=handle,
+                    caption=caption,
+                    connect_timeout=20,
+                    read_timeout=60,
+                    write_timeout=60,
+                    pool_timeout=60,
+                )
+            print(
+                "BOOKING_ASSET_SEND_OK path=%s mode=document" % (path_obj,),
+                flush=True,
+            )
+            return
+        except Exception as e:
+            print(
+                "BOOKING_ASSET_SEND_FAIL path=%s mode=document error=%s" % (path_obj, e),
+                flush=True,
+            )
+            raise RuntimeError("Could not send %s: %s / fallback: %s" % (path_obj.name, last_err, e))
 
+    auth_path = _resolve((asset_paths or {}).get("authorization_path") if isinstance(asset_paths, dict) else None, "temp_authorization.png")
+    if auth_path.exists() and (asset_paths is not None or (current_time - os.path.getmtime(auth_path) < 30)):
+        await _send_media_with_retry(auth_path, "📄 Authorization Letter")
+
+    receipt_path = _resolve((asset_paths or {}).get("receipt_path") if isinstance(asset_paths, dict) else None, "temp_receipt.png")
+    if receipt_path.exists() and (asset_paths is not None or (current_time - os.path.getmtime(receipt_path) < 30)):
+        await _send_media_with_retry(receipt_path, "🧾 Booking Receipt")
 async def handle_router_conflict(update: Update, context: ContextTypes.DEFAULT_TYPE, conflict_result: dict):
     sent = await update.message.reply_text(conflict_result["owner_message"])
     booking_conflicts.create_pending_conflict(
@@ -161,9 +318,12 @@ async def handle_forcebook_command(update: Update, context: ContextTypes.DEFAULT
         update.message.chat_id,
         update.message.reply_to_message.message_id,
     )
-    if result.get("status") == "forcebook_confirmed":
-        await send_generated_booking_assets(update.message)
     await update.message.reply_text(result.get("message", "⚠️ Could not complete /forcebook."))
+    if result.get("status") == "forcebook_confirmed":
+        try:
+            await send_generated_booking_assets(update.message, result.get("asset_paths"))
+        except Exception as e:
+            await update.message.reply_text(f"⚠️ Forcebook saved, but sending images failed: {e}")
 
 
 async def handle_voidforcebook_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -190,6 +350,7 @@ async def handle_voidforcebook_command(update: Update, context: ContextTypes.DEF
 
 async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle photo messages — if a pending FB post exists, use the photo for it."""
+    write_heartbeat("photo_received")
     print(f"DEBUG: Photo received from chat {update.message.chat_id}")
     if not update.message or update.message.chat_id != GROUP_ID:
         print(f"DEBUG: Ignoring photo from unmapped chat {update.message.chat_id}")
@@ -197,15 +358,16 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # Only handle photos sent as a reply (to the preview/reminder message) or standalone
     import json, time
-    PENDING_FILE = "/tmp/pending_fb_post.json"
-    if not os.path.exists(PENDING_FILE):
-        print(f"DEBUG: No pending FB post file found at {PENDING_FILE}. Ignoring photo.")
+    pending_file = app_config.PENDING_FB_POST_PATH
+    if not pending_file.exists():
+        print(f"DEBUG: No pending FB post file found at {pending_file}. Ignoring photo.")
         return  # No pending post, ignore this photo
 
     try:
-        with open(PENDING_FILE) as f:
+        with open(pending_file) as f:
             pending = json.load(f)
         if time.time() > pending["expiry"]:
+            pending_file.unlink(missing_ok=True)
             await update.message.reply_text("⏰ The 2-hour window for your Facebook post has already expired. I'll auto-post with a saved photo.")
             return
     except Exception as e:
@@ -243,7 +405,7 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # Clean up
     os.remove(tmp_path)
-    os.remove(PENDING_FILE)
+    pending_file.unlink(missing_ok=True)
 
     if success:
         await update.message.reply_text(
@@ -254,113 +416,43 @@ async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.message.reply_text("❌ Failed to post to Facebook. Check the logs.")
 
 
+
+
 async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle messages with 'pa book' or 'booking' or FB replies"""
     if not update.message:
         return
-        
+    write_heartbeat("message_received")
+
     chat_id = update.message.chat_id
     text = update.message.text or ""
-    print(f"DEBUG: Message from {chat_id}: '{text}'", flush=True)
+    run_id = uuid.uuid4().hex[:12]
+    print(f"DEBUG: Message from {chat_id}: '{text}' run_id={run_id}", flush=True)
 
     if chat_id != GROUP_ID:
         print(f"DEBUG: Ignoring message from unauthorized chat {chat_id}", flush=True)
         return
-    
-    text_lower = text.lower().strip()
 
-    # Booking/check commands can intentionally reply to forwarded FB messages so we can
-    # preserve the FB guest metadata in the local booking record.
-    reply_source_context = {}
-    if update.message.reply_to_message and is_booking_message(text):
-        reply_source_context = extract_fb_guest_context(update.message.reply_to_message.text or "")
+    text, text_lower, dry_run = tg_message_handlers.parse_dry_run(text)
+    reply_source_context = tg_message_handlers.build_reply_source_context(
+        update,
+        text,
+        is_booking_message_fn=is_booking_message,
+        extract_fb_guest_context_fn=extract_fb_guest_context,
+    )
 
-    # --- Facebook Reply Logic ---
-    if update.message.reply_to_message:
-        reply_to_text = update.message.reply_to_message.text or ""
-        print(f"DEBUG: Reply-To Text Check: '{reply_to_text}'", flush=True)
-        fb_guest_id = extract_fb_guest_id(reply_to_text)
-        if fb_guest_id and not is_booking_message(text):
-            response_text = update.message.text
-            print(f"🔄 Forwarding reply to FB Guest {fb_guest_id}", flush=True)
-            if send_fb_message(fb_guest_id, response_text):
-                try:
-                    await update.message.reply_text(f"✅ Sent to Facebook Guest {fb_guest_id}")
-                except Exception as e:
-                    print(f"DEBUG: Telegram confirm reply failed (FB send may still have worked): {e}", flush=True)
-                
-                # --- Learning Logic (Permanent & Real-time) ---
-                try:
-                    # 1. Permanent Memory (Few-Shot)
-                    db.save_interaction(reply_to_text, response_text)
-                    
-                    # 2. Real-time Session Notification (Old Logic)
-                    openclaw_bin = os.environ.get("OPENCLAW_BIN", "/home/andre/.npm-global/bin/openclaw")
-                    agent_name = os.environ.get("AGENT_NAME", "facebook-guest-bot")
-                    learning_msg = f"[Learning Context] Owner Answer: {response_text}"
-                    subprocess.Popen(
-                        [
-                            openclaw_bin, "agent",
-                            "--agent", agent_name,
-                            "--message", learning_msg,
-                            "--session-id", fb_guest_id,
-                            "--user", "CK Owner",
-                            "--non-interactive"
-                        ],
-                        stdin=subprocess.DEVNULL,
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL
-                    )
-                    print(f"📚 Joy notified & interaction saved for learning (Guest: {fb_guest_id})", flush=True)
-                except Exception as e:
-                    print(f"DEBUG: Failed to save learning context: {e}")
-            else:
-                try:
-                    await update.message.reply_text("❌ Failed to send to Facebook.")
-                except Exception as e:
-                    print(f"DEBUG: Telegram failure reply failed: {e}", flush=True)
-            return # Don't process further as a booking
-        print(
-            "DEBUG: Reply to forwarded FB message but no FB ID line matched; not sending to Messenger.",
-            flush=True,
-        )
-        try:
-            await update.message.reply_text(
-                "⚠️ Could not find an FB ID in the message you replied to. "
-                "Reply directly to the bot's forward (the one that shows FB ID: …) and try again."
-            )
-        except Exception as e:
-            print(f"DEBUG: Telegram hint reply failed: {e}", flush=True)
+    if await process_fb_reply_if_any(update, text):
         return
 
-    # Auto-reply toggle logic
-    # Match strings like "/bot on", "bot on", "/auto on", etc.
-    if any(cmd in text_lower for cmd in ["/auto on", "auto on", "bot on", "/bot on", "ai on", "/ai on"]):
-        try:
-            with open(BASE_DIR / "auto_reply_state.txt", "w") as f:
-                f.write("ON")
-            await update.message.reply_text("✅ Facebook Auto-Reply is now ON.\nThe AI will automatically reply to incoming Facebook messages.")
-            print("DEBUG: Auto-Reply set to ON", flush=True)
-            return
-        except Exception as e:
-            print(f"ERROR: Failed to write state: {e}", flush=True)
-        
-    if any(cmd in text_lower for cmd in ["/auto off", "auto off", "bot off", "/bot off", "ai off", "/ai off"]):
-        try:
-            with open(BASE_DIR / "auto_reply_state.txt", "w") as f:
-                f.write("OFF")
-            await update.message.reply_text("🛑 Facebook Auto-Reply is now OFF.\nIncoming messages will still be forwarded here, but you must reply manually.")
-            print("DEBUG: Auto-Reply set to OFF", flush=True)
-            return
-        except Exception as e:
-            print(f"ERROR: Failed to write state: {e}", flush=True)
-    
-    # Check for keywords
+    if await tg_message_handlers.handle_status_or_help(text_lower, update, BASE_DIR):
+        return
+
+    if await tg_message_handlers.handle_auto_reply_toggle(text_lower, update, BASE_DIR):
+        return
+
     if not any(k in text_lower for k in ["pa book", "booking", "mag book", "pa check", "list booking", "summary"]):
         return
 
-    
-    # Skip if it's just the help command
     if text_lower in ["booking", "pa book", "pa check"]:
         await update.message.reply_text("""📝 CK Transient Inn Booking
 
@@ -375,42 +467,29 @@ pa summary March 2026
 
 Date formats: today, tomorrow, march 12, 2026-04-01""")
         return
-    
-    await update.message.reply_text("🔄 Processing booking...")
-    
-    try:
-        env = os.environ.copy()
-        env["CK_ROUTER_MACHINE_READABLE"] = "1"
-        if reply_source_context:
-            env["CK_FB_CONTEXT_JSON"] = json.dumps(reply_source_context, ensure_ascii=True)
-        result = subprocess.run(
-            [sys.executable, str(ROUTER), text],
-            capture_output=True,
-            text=True,
-            timeout=60,
-            env=env,
-        )
-        
-        output = result.stdout + result.stderr
-        router_payload, clean_output = parse_router_output(output)
-        
-        if result.returncode == 2 and router_payload and router_payload.get("status") == "conflict":
-            await handle_router_conflict(update, context, router_payload)
-            return
 
-        if result.returncode == 0 and clean_output.strip():
-            await update.message.reply_text(f"✅ {clean_output.strip()}")
-            await send_generated_booking_assets(update.message)
-        else:
-            await update.message.reply_text(clean_output.strip() or "⚠️ Could not process.")
-            
-    except subprocess.TimeoutExpired:
-        await update.message.reply_text("⚠️ Booking timed out.")
-    except Exception as e:
-        await update.message.reply_text(f"⚠️ Error: {str(e)}")
+    await tg_message_handlers.run_booking_router(
+        update,
+        context,
+        chat_id,
+        text,
+        dry_run,
+        reply_source_context,
+        run_id=run_id,
+        router_path=ROUTER,
+        parse_router_output_fn=parse_router_output,
+        handle_router_conflict_fn=handle_router_conflict,
+        send_generated_booking_assets_fn=send_generated_booking_assets,
+        mark_booked_from_router_payload_fn=_mark_fb_lead_booked_from_router_payload,
+    )
 
 async def error_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    print(f"Error: {context.error}")
+    err = context.error
+    msg = str(err)
+    if is_network_error_message(msg):
+        log_network_warning("WARN_TELEGRAM_NETWORK", msg)
+    else:
+        print(f"ERROR_TELEGRAM_HANDLER: {msg}", flush=True)
 
 def send_fb_message(recipient_id, message_text):
     """Sends a message back to the Facebook user via Graph API."""
@@ -434,7 +513,7 @@ def send_fb_message(recipient_id, message_text):
 
 def main():
     app = Application.builder().token(BOT_TOKEN).build()
-    
+
     # Listen for photos (FB poster photo reply)
     photo_handler = MessageHandler(
         filters.PHOTO & ~filters.COMMAND,
@@ -444,6 +523,9 @@ def main():
 
     app.add_handler(CommandHandler("forcebook", handle_forcebook_command))
     app.add_handler(CommandHandler("voidforcebook", handle_voidforcebook_command))
+    app.add_handler(CommandHandler("cancelforcebooking", handle_voidforcebook_command))
+    app.add_handler(CommandHandler("cancelfrocebooking", handle_voidforcebook_command))
+    app.add_handler(CommandHandler("cancelforcebook", handle_voidforcebook_command))
 
     # Listen for any text with booking keywords
     text_handler = MessageHandler(
@@ -451,11 +533,49 @@ def main():
         handle_message
     )
     app.add_handler(text_handler)
-    
+
     app.add_error_handler(error_handler)
-    
+
     print("🤖 Bot started. Listening for 'pa book', 'booking', and photo replies...")
-    app.run_polling()
+    print(
+        f"INFO_TELEGRAM_RETRY_POLICY: base={POLL_RETRY_BASE_SEC}s max={POLL_RETRY_MAX_SEC}s warn_throttle={NETWORK_WARN_THROTTLE_SEC}s",
+        flush=True,
+    )
+    retry_count = 0
+    while True:
+        keepalive_stop = threading.Event()
+        keepalive_thread = threading.Thread(
+            target=heartbeat_keepalive_loop,
+            args=(keepalive_stop,),
+            daemon=True,
+            name="tg-heartbeat-keepalive",
+        )
+        keepalive_thread.start()
+        try:
+            write_heartbeat("polling_start")
+            app.run_polling(bootstrap_retries=10, close_loop=False)
+            if retry_count:
+                print(f"INFO_TELEGRAM_POLLING_RECOVERED: retries_before_recovery={retry_count}", flush=True)
+            keepalive_stop.set()
+            keepalive_thread.join(timeout=1.0)
+            break
+        except Exception as e:
+            msg = str(e)
+            if is_network_error_message(msg):
+                retry_count += 1
+                backoff, jitter, sleep_s = compute_poll_retry_sleep(retry_count)
+                write_heartbeat("polling_network_retry")
+                log_network_warning(
+                    "WARN_TELEGRAM_POLLING_RETRY",
+                    f"{msg} | retry={retry_count} sleep={sleep_s:.1f}s",
+                )
+                keepalive_stop.set()
+                keepalive_thread.join(timeout=1.0)
+                time.sleep(sleep_s)
+                continue
+            keepalive_stop.set()
+            keepalive_thread.join(timeout=1.0)
+            raise
 
 if __name__ == "__main__":
     main()

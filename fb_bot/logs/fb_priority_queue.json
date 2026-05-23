@@ -1,0 +1,32 @@
+{
+  "updated_at": "2026-05-23T13:13:17.226962+08:00",
+  "queue": [
+    {
+      "sender_id": "35792676480331876",
+      "sender_name": "Guest",
+      "stage": "payment_pending",
+      "bucket": "hot",
+      "lead_score": 85,
+      "last_seen_at": "2026-05-23T12:41:58.051107+08:00",
+      "preview": "And payment transaction po? Is gcash available?"
+    },
+    {
+      "sender_id": "6170619766304520",
+      "sender_name": "Andre Mark",
+      "stage": "closed_no_reply",
+      "bucket": "cold",
+      "lead_score": 0,
+      "last_seen_at": "2026-05-08T14:53:06.098785+08:00",
+      "preview": "Hello"
+    },
+    {
+      "sender_id": "35421596560822015",
+      "sender_name": "Guest",
+      "stage": "new",
+      "bucket": "cold",
+      "lead_score": 0,
+      "last_seen_at": "2026-05-23T13:13:17.226031+08:00",
+      "preview": "Okay po ma’am, naglilibot lang po kami dto hehe"
+    }
+  ]
+}

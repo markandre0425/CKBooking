@@ -9,12 +9,13 @@ from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field, field_validator, computed_field
 from pydantic import ConfigDict
 import pytz
+from botpkg import config as app_config
 
 manila_tz = pytz.timezone('Asia/Manila')
 
 BASE_DIR = Path(__file__).resolve().parent
 ASSETS_DIR = BASE_DIR / "assets"
-TEMP_DIR = BASE_DIR / "temp"
+TEMP_DIR = app_config.WORKFLOW_DIR
 TEMP_DIR.mkdir(parents=True, exist_ok=True)  # Ensure temp dir always exists
 
 def _resolve_template(filename):
@@ -165,7 +166,7 @@ def draw_text_autofit(draw, pos, text, fill, font_size, max_width=None):
 
 # ── PARSING LOGIC ───────────────────────────────────────────────────────────
 def parse_visitor_info_regex(text):
-    """Fallback regex parser (the original logic)."""
+    """Regex parser to quickly extract Name, Age, and ID."""
     if not text:
         return {"name": "N/A", "age": "N/A", "id": "N/A"}
     
@@ -179,35 +180,35 @@ def parse_visitor_info_regex(text):
         
     return {"name": text.strip().title(), "age": "N/A", "id": "N/A"}
 
-def parse_visitor_info_ai(text):
-    """Intelligent parser via OpenClaw."""
-    try:
-        prompt = (
-            "You are a structured data extractor for a booking system. "
-            "Extract Name, Age, and ID Type from the following text. "
-            "If a field is missing, use 'N/A'. "
-            "Return ONLY a JSON object like {'name': '...', 'age': '...', 'id': '...'}. "
-            f"Input text: '{text}'"
-        )
-        cmd = ["openclaw", "agent", "--session-id", "parser-production", "--message", prompt]
-        result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
-        
-        if result.returncode == 0:
-            # Extract JSON from potential CLI fluff
-            match = re.search(r'\{.*\}', result.stdout, re.DOTALL)
-            if match:
-                data = json.loads(match.group(0))
-                return data
-    except Exception as e:
-        print(f"⚠️ OpenClaw parsing failed: {e}")
-    
-    return None
+# def parse_visitor_info_ai(text):
+#     """Intelligent parser via OpenClaw."""
+#     try:
+#         prompt = (
+#             "You are a structured data extractor for a booking system. "
+#             "Extract Name, Age, and ID Type from the following text. "
+#             "If a field is missing, use 'N/A'. "
+#             "Return ONLY a JSON object like {'name': '...', 'age': '...', 'id': '...'}. "
+#             f"Input text: '{text}'"
+#         )
+#         cmd = ["openclaw", "agent", "--session-id", "parser-production", "--message", prompt]
+#         result = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+#         
+#         if result.returncode == 0:
+#             # Extract JSON from potential CLI fluff
+#             match = re.search(r'\{.*\}', result.stdout, re.DOTALL)
+#             if match:
+#                 data = json.loads(match.group(0))
+#                 return data
+#     except Exception as e:
+#         print(f"⚠️ OpenClaw parsing failed: {e}")
+#     
+#     return None
 
 def parse_visitor_info(text):
-    """Tries AI first, falls back to regex."""
-    ai_data = parse_visitor_info_ai(text)
-    if ai_data:
-        return ai_data
+    """Main parsing entrypoint. Tries AI first (currently disabled), falls back to regex."""
+    # ai_data = parse_visitor_info_ai(text)
+    # if ai_data:
+    #     return ai_data
     return parse_visitor_info_regex(text)
 
 def parse_vehicle(vehicle_text):

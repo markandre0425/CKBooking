@@ -92,5 +92,35 @@ class ReplyMediaAndPricingTest(unittest.TestCase):
         send_fb_local_media.assert_called_once_with("5772862739507756", "payment_qr.jpeg", "image")
 
 
+    def test_strict_mode_blocks_ambiguous_mixed_parking_smoking(self):
+        data = {
+            "object": "page",
+            "entry": [
+                {
+                    "messaging": [
+                        {
+                            "sender": {"id": "5772862739507756"},
+                            "message": {"mid": "mid-mixed", "text": "need parking and smoking area details"},
+                        }
+                    ]
+                }
+            ],
+        }
+
+        with (
+            patch.object(fb_webhook, "STATIC_MATCH_STRICT_MODE", True),
+            patch.object(fb_webhook, "OFF_MODE_ACK_ENABLED", False),
+            patch.object(fb_webhook, "get_fb_user_name", return_value="Guest"),
+            patch.object(fb_webhook, "forward_to_telegram"),
+            patch.object(fb_webhook.processed_events, "mark_processed", return_value=True),
+            patch.object(fb_webhook, "send_fb_message") as send_fb_message,
+        ):
+            with patch("os.path.exists", return_value=True), patch("builtins.open") as mopen:
+                mopen.return_value.__enter__.return_value.read.return_value = "OFF"
+                fb_webhook.handle_async_logic(data)
+
+        send_fb_message.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

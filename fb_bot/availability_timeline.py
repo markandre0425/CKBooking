@@ -3,6 +3,19 @@ from datetime import datetime, timedelta
 
 ACTIVE_OVERRIDE_STATUS = "FORCEBOOK_OVERRIDE"
 
+# Booking time semantics (Asia/Manila local operations):
+# - Check-in starts at 14:00 (2:00 PM)
+# - Check-out ends at 11:00 AM
+#
+# IMPORTANT:
+# The overlap model should be treated as half-open intervals [start, end), where
+# the end is exclusive. This allows same-day turnover booking (checkout at 11:00,
+# next check-in at 14:00) without false overlap.
+CHECKIN_HOUR = 14
+CHECKIN_MINUTE = 0
+CHECKOUT_HOUR = 11
+CHECKOUT_MINUTE = 0
+
 
 def _date_only(value):
     if not value:
@@ -10,8 +23,14 @@ def _date_only(value):
     return str(value)[:10]
 
 
-def _parse_date(value):
-    return datetime.strptime(_date_only(value), "%Y-%m-%d")
+def _parse_checkin_datetime(value):
+    day = datetime.strptime(_date_only(value), "%Y-%m-%d")
+    return day.replace(hour=CHECKIN_HOUR, minute=CHECKIN_MINUTE, second=0, microsecond=0)
+
+
+def _parse_checkout_datetime(value):
+    day = datetime.strptime(_date_only(value), "%Y-%m-%d")
+    return day.replace(hour=CHECKOUT_HOUR, minute=CHECKOUT_MINUTE, second=0, microsecond=0)
 
 
 def normalize_calendar_events(events):
@@ -62,12 +81,13 @@ def build_occupancy_timeline(calendar_events, overrides):
 
 
 def overlapping_entries(timeline, checkin, checkout):
-    requested_start = _parse_date(checkin)
-    requested_end = _parse_date(checkout)
+    # Half-open interval model: [start, end)
+    requested_start = _parse_checkin_datetime(checkin)
+    requested_end = _parse_checkout_datetime(checkout)
     overlaps = []
     for entry in timeline:
-        start = _parse_date(entry["checkin"])
-        end = _parse_date(entry["checkout"])
+        start = _parse_checkin_datetime(entry["checkin"])
+        end = _parse_checkout_datetime(entry["checkout"])
         if requested_start < end and requested_end > start:
             overlaps.append(entry)
     return overlaps
@@ -91,15 +111,15 @@ def blocker_summary(timeline, checkin, checkout):
 
 def find_next_available_range(calendar_events, overrides, checkin, checkout, max_search_days=60):
     timeline = build_occupancy_timeline(calendar_events, overrides)
-    requested_start = _parse_date(checkin)
-    requested_end = _parse_date(checkout)
-    nights = max((requested_end - requested_start).days, 1)
-    candidate_start = requested_end
+    requested_start_day = datetime.strptime(_date_only(checkin), "%Y-%m-%d")
+    requested_end_day = datetime.strptime(_date_only(checkout), "%Y-%m-%d")
+    nights = max((requested_end_day - requested_start_day).days, 1)
+    candidate_start_day = requested_end_day
     for _ in range(max_search_days):
-        candidate_end = candidate_start + timedelta(days=nights)
-        candidate_checkin = candidate_start.strftime("%Y-%m-%d")
-        candidate_checkout = candidate_end.strftime("%Y-%m-%d")
+        candidate_end_day = candidate_start_day + timedelta(days=nights)
+        candidate_checkin = candidate_start_day.strftime("%Y-%m-%d")
+        candidate_checkout = candidate_end_day.strftime("%Y-%m-%d")
         if not has_overlap(timeline, candidate_checkin, candidate_checkout):
             return {"checkin": candidate_checkin, "checkout": candidate_checkout}
-        candidate_start += timedelta(days=1)
+        candidate_start_day += timedelta(days=1)
     return None

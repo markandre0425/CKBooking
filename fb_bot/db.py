@@ -171,6 +171,47 @@ def init_db():
         )
     ''')
 
+    # 13. follow-up nudges (enforce max one nudge per sender/thread)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS fb_followup_nudges (
+            sender_id TEXT PRIMARY KEY,
+            first_inquiry_at TEXT NOT NULL,
+            first_message_preview TEXT,
+            nudge_sent_at TEXT,
+            nudge_message TEXT,
+            disabled INTEGER DEFAULT 0,
+            disabled_reason TEXT,
+            closed_at TEXT,
+            closed_reason TEXT,
+            updated_at TEXT NOT NULL
+        )
+    ''')
+
+    # Backward-compatible migration for existing table
+    cursor.execute("PRAGMA table_info(fb_followup_nudges)")
+    cols = {row[1] for row in cursor.fetchall()}
+    if "closed_at" not in cols:
+        cursor.execute("ALTER TABLE fb_followup_nudges ADD COLUMN closed_at TEXT")
+    if "closed_reason" not in cols:
+        cursor.execute("ALTER TABLE fb_followup_nudges ADD COLUMN closed_reason TEXT")
+
+    # 14. payment proof records (assist owner verification, no auto-approval)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS fb_payment_proofs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id TEXT NOT NULL,
+            sender_name TEXT,
+            image_url TEXT,
+            extracted_amount TEXT,
+            extracted_ref TEXT,
+            expected_amount TEXT,
+            expected_ref TEXT,
+            mismatch INTEGER DEFAULT 0,
+            notes TEXT,
+            created_at TEXT NOT NULL
+        )
+    ''')
+
     conn.commit()
     conn.close()
 
@@ -278,6 +319,204 @@ def get_fb_owner_alias(fb_id):
     row = cursor.fetchone()
     conn.close()
     return row["alias"] if row else None
+
+
+# --- FOLLOW-UP NUDGE HELPERS (max one nudge per sender) ---
+def _now_iso() -> str:
+    return datetime.now().isoformat()
+
+
+def upsert_followup_sender(sender_id: str, first_message_preview: str = ""):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now = _now_iso()
+    cursor.execute(
+        '''
+        INSERT INTO fb_followup_nudges (sender_id, first_inquiry_at, first_message_preview, nudge_sent_at, nudge_message, disabled, disabled_reason, updated_at)
+        VALUES (?, ?, ?, NULL, NULL, 0, NULL, ?)
+        ON CONFLICT(sender_id) DO UPDATE SET
+            first_message_preview = CASE
+                WHEN fb_followup_nudges.first_message_preview IS NULL OR fb_followup_nudges.first_message_preview = ''
+                THEN excluded.first_message_preview
+                ELSE fb_followup_nudges.first_message_preview
+            END,
+            updated_at = excluded.updated_at
+        ''',
+        (str(sender_id), now, (first_message_preview or "")[:240], now),
+    )
+    conn.commit()
+    conn.close()
+
+
+def mark_followup_nudge_sent(sender_id: str, nudge_message: str):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now = _now_iso()
+    cursor.execute(
+        '''
+        UPDATE fb_followup_nudges
+        SET nudge_sent_at = ?,
+            nudge_message = ?,
+            updated_at = ?
+        WHERE sender_id = ?
+        ''',
+        (now, (nudge_message or "")[:500], now, str(sender_id)),
+    )
+    conn.commit()
+    conn.close()
+
+
+def disable_followup_nudge(sender_id: str, reason: str = ""):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now = _now_iso()
+    cursor.execute(
+        '''
+        INSERT INTO fb_followup_nudges (
+            sender_id, first_inquiry_at, first_message_preview,
+            nudge_sent_at, nudge_message,
+            disabled, disabled_reason,
+            closed_at, closed_reason,
+            updated_at
+        )
+        VALUES (?, ?, '', NULL, NULL, 1, ?, ?, ?, ?)
+        ON CONFLICT(sender_id) DO UPDATE SET
+            disabled = 1,
+            disabled_reason = excluded.disabled_reason,
+            closed_at = COALESCE(fb_followup_nudges.closed_at, excluded.closed_at),
+            closed_reason = COALESCE(fb_followup_nudges.closed_reason, excluded.closed_reason),
+            updated_at = excluded.updated_at
+        ''',
+        (
+            str(sender_id),
+            now,
+            (reason or "")[:120],
+            now,
+            (reason or "")[:120],
+            now,
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_due_followup_candidates(min_age_minutes: int = 240, limit: int = 50):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        SELECT sender_id, first_inquiry_at, first_message_preview
+        FROM fb_followup_nudges
+        WHERE disabled = 0
+          AND nudge_sent_at IS NULL
+          AND first_inquiry_at <= datetime('now', ?)
+        ORDER BY first_inquiry_at ASC
+        LIMIT ?
+        ''',
+        (f'-{int(min_age_minutes)} minutes', int(limit)),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def get_followup_state(sender_id: str):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        SELECT sender_id, first_inquiry_at, nudge_sent_at, disabled, disabled_reason, closed_at, closed_reason
+        FROM fb_followup_nudges
+        WHERE sender_id = ?
+        ''',
+        (str(sender_id),),
+    )
+    row = cursor.fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def mark_followup_closed_if_still_no_reply(sender_id: str, reason: str = "no_reply_after_single_nudge"):
+    """Close lead after one nudge with no reply (non-desperate policy)."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    now = _now_iso()
+    cursor.execute(
+        '''
+        UPDATE fb_followup_nudges
+        SET disabled = 1,
+            disabled_reason = ?,
+            closed_at = COALESCE(closed_at, ?),
+            closed_reason = COALESCE(closed_reason, ?),
+            updated_at = ?
+        WHERE sender_id = ?
+          AND nudge_sent_at IS NOT NULL
+          AND closed_at IS NULL
+        ''',
+        ((reason or "")[:120], now, (reason or "")[:120], now, str(sender_id)),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_due_followup_close_candidates(close_after_minutes: int = 1440, limit: int = 100):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        SELECT sender_id, nudge_sent_at
+        FROM fb_followup_nudges
+        WHERE nudge_sent_at IS NOT NULL
+          AND closed_at IS NULL
+          AND nudge_sent_at <= datetime('now', ?)
+        ORDER BY nudge_sent_at ASC
+        LIMIT ?
+        ''',
+        (f'-{int(close_after_minutes)} minutes', int(limit)),
+    )
+    rows = cursor.fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def save_payment_proof_record(
+    sender_id: str,
+    sender_name: str,
+    image_url: str,
+    extracted_amount: str = "",
+    extracted_ref: str = "",
+    expected_amount: str = "",
+    expected_ref: str = "",
+    mismatch: int = 0,
+    notes: str = "",
+):
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    cursor.execute(
+        '''
+        INSERT INTO fb_payment_proofs (
+            sender_id, sender_name, image_url,
+            extracted_amount, extracted_ref,
+            expected_amount, expected_ref,
+            mismatch, notes, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ''',
+        (
+            str(sender_id),
+            str(sender_name or ""),
+            str(image_url or ""),
+            str(extracted_amount or ""),
+            str(extracted_ref or ""),
+            str(expected_amount or ""),
+            str(expected_ref or ""),
+            int(mismatch or 0),
+            str(notes or "")[:500],
+            datetime.now().isoformat(),
+        ),
+    )
+    conn.commit()
+    conn.close()
+
 
 # Keep other legacy functions for compatibility
 def save_post(platform, content, media_path, scheduled_for, status='pending'):

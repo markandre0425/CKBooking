@@ -1,0 +1,3 @@
+# Test/developer dependencies
+-r requirements.txt
+pytest>=9,<10
