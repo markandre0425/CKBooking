@@ -1,1 +1,0 @@
-/home/andre/CKBOOKING/db.py

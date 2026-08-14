@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0c121e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>CK Transient Inn — Image Generator</title>
+  
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-main: #0c121e;
+      --bg-card: #131b2e;
+      --bg-card-hover: #19233c;
+      --bg-input: #0a0f1a;
+      --border-color: rgba(255, 255, 255, 0.08);
+      --border-focus: #14b8a6;
+      --accent-primary: #14b8a6;
+      --accent-primary-hover: #0d9488;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-sky: #0284c7;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+      --shadow-glow: 0 0 20px rgba(20, 184, 166, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-main);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    header {
+      background: rgba(19, 27, 46, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border-color);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: var(--shadow-glow);
+    }
+
+    .brand-text h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .brand-text p {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-muted);
+    }
+
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-emerald);
+      box-shadow: 0 0 8px var(--accent-emerald);
+    }
+
+    /* Mobile Tab Navigation */
+    .mobile-nav-tabs {
+      display: none;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 6px 12px;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 8px 12px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .tab-btn.active {
+      background: rgba(20, 184, 166, 0.15);
+      border-color: rgba(20, 184, 166, 0.3);
+      color: var(--accent-primary);
+    }
+
+    /* Main Container Grid */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      gap: 24px;
+      padding: 24px;
+      max-width: 1700px;
+      margin: 0 auto;
+      width: 100%;
+    }
+
+    /* Left Control Panel */
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-badge {
+      font-size: 0.7rem;
+      padding: 2px 8px;
+      background: rgba(20, 184, 166, 0.12);
+      border: 1px solid rgba(20, 184, 166, 0.25);
+      color: var(--accent-primary);
+      border-radius: 12px;
+      font-weight: 600;
+    }
+
+    /* Textarea & Inputs */
+    textarea {
+      width: 100%;
+      height: 105px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      color: var(--text-main);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      resize: vertical;
+      line-height: 1.4;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus, input:focus {
+      outline: none;
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+    }
+
+    .parse-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: var(--radius-md);
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-primary) 0%, #0d9488 100%);
+      color: #fff;
+      padding: 9px 16px;
+      font-size: 0.85rem;
+      box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(20, 184, 166, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      padding: 9px 14px;
+      font-size: 0.85rem;
+    }
+
+    .btn-secondary:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-main);
+    }
+
+    .btn-icon {
+      padding: 8px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-icon:hover {
+      color: #fff;
+      border-color: var(--border-focus);
+    }
+
+    /* Form Fields Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"], input[type="date"], input[type="number"] {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 8px 12px;
+      color: var(--text-main);
+      font-size: 0.85rem;
+      font-family: inherit;
+    }
+
+    /* Financial Summary Card */
+    .calc-banner {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%);
+      border: 1px solid rgba(20, 184, 166, 0.2);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calc-item p {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .calc-item h3 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #fff;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .calc-item h3.highlight {
+      color: var(--accent-emerald);
+    }
+
+    .calc-item h3.amber {
+      color: var(--accent-amber);
+    }
+
+    /* Visitors Table */
+    .visitors-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .visitor-row {
+      display: grid;
+      grid-template-columns: 1fr 65px 1fr 32px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .visitor-row input {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    /* Right Preview Stage */
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 12px 20px;
+    }
+
+    .segmented-control {
+      display: flex;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .segment-btn {
+      padding: 6px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-radius: var(--radius-sm);
+      background: transparent;
+    }
+
+    .segment-btn.active {
+      background: var(--accent-primary);
+      color: #fff;
+      box-shadow: 0 2px 8px rgba(20, 184, 166, 0.3);
+    }
+
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .preview-canvas-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 520px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: var(--shadow-card);
+    }
+
+    canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 8px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      display: block;
+      transition: transform 0.2s ease;
+    }
+
+    .canvas-hidden {
+      display: none;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: #1e293b;
+      border: 1px solid var(--accent-primary);
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), var(--shadow-glow);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    /* Responsive Queries */
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .mobile-nav-tabs {
+        display: flex;
+      }
+      .mobile-hide {
+        display: none !important;
+      }
+      .preview-canvas-container {
+        min-height: 400px;
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🏔️</div>
+      <div class="brand-text">
+        <h1>CK Transient Inn</h1>
+        <p>Receipt & Gate Authorization Generator</p>
+      </div>
+    </div>
+    <div class="header-badges">
+      <div class="badge" id="statusBadge">
+        <span class="badge-dot"></span>
+        <span id="statusText">Client Ready</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Tab Switcher -->
+  <nav class="mobile-nav-tabs">
+    <button class="tab-btn active" id="tabFormBtn" onclick="switchMobileView('form')">
+      📝 Form Input
+    </button>
+    <button class="tab-btn" id="tabPreviewBtn" onclick="switchMobileView('preview')">
+      🖼️ Live Preview
+    </button>
+  </nav>
+
+  <main>
+    <!-- Left Column: Controls & Inputs -->
+    <div class="panel" id="panelSection">
+      
+      <!-- Smart Chat Parser Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>💬 Smart Chat Parser</span>
+          </div>
+          <span class="card-badge">Auto-Fill</span>
+        </div>
+        <textarea id="chatInput" placeholder="Paste booking message from Messenger or Viber here...&#10;e.g.&#10;Guest: Juan Dela Cruz (30) Driver License&#10;Dates: 2026-05-10 to 2026-05-12&#10;Vehicle: Toyota Innova - XYZ 9876&#10;DP: 1000"></textarea>
+        <div class="parse-actions">
+          <button class="btn-primary" onclick="parseChatText()" style="flex: 1;">
+            ✨ Parse & Auto-Fill
+          </button>
+          <button class="btn-secondary" onclick="loadSampleText()">
+            📋 Sample
+          </button>
+          <button class="btn-secondary" onclick="clearForm()">
+            🔄 Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Financial Calculation Banner -->
+      <div class="calc-banner">
+        <div class="calc-item">
+          <p>Nights</p>
+          <h3 id="statNights">1</h3>
+        </div>
+        <div class="calc-item">
+          <p>Total Rate</p>
+          <h3 id="statTotal">₱1,500</h3>
+        </div>
+        <div class="calc-item">
+          <p>Downpayment</p>
+          <h3 id="statDp" class="amber">₱0</h3>
+        </div>
+        <div class="calc-item">
+          <p>Balance Due</p>
+          <h3 id="statBalance" class="highlight">₱1,500</h3>
+        </div>
+      </div>
+
+      <!-- Booking Form Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>📋 Booking Details</span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group full">
+            <label>Primary Guest Name</label>
+            <input type="text" id="inputGuest" placeholder="Full name of primary guest" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Check-in Date</label>
+            <input type="date" id="inputCheckin" onchange="onDateChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Check-out Date</label>
+            <input type="date" id="inputCheckout" onchange="onDateChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Vehicle Model / Type</label>
+            <input type="text" id="inputVehicleModel" placeholder="e.g. Toyota Innova" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Vehicle Plate No.</label>
+            <input type="text" id="inputVehiclePlate" placeholder="e.g. ABC 1234 or N/A" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Total Amount (PHP)</label>
+            <input type="number" id="inputAmount" placeholder="1500" oninput="onManualAmountChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Downpayment (PHP)</label>
+            <input type="number" id="inputDp" placeholder="0" oninput="onManualAmountChange()">
+          </div>
+        </div>
+      </div>
+
+      <!-- Visitors Table Card -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span>👥 Visitors / Companions</span>
+          </div>
+          <button class="btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="addVisitorRow()">
+            + Add Row
+          </button>
+        </div>
+
+        <div class="visitors-list" id="visitorsList">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Right Column: Live Visual Canvas Preview -->
+    <div class="preview-stage" id="previewSection">
+      
+      <div class="preview-header">
+        <div class="segmented-control">
+          <button class="segment-btn active" id="btnViewReceipt" onclick="setDocType('receipt')">
+            📄 Receipt
+          </button>
+          <button class="segment-btn" id="btnViewAuth" onclick="setDocType('auth')">
+            🛡️ Authorization
+          </button>
+        </div>
+
+        <div class="preview-actions">
+          <button class="btn-primary" onclick="copyImageToClipboard()" title="Copy PNG to Clipboard">
+            📋 Copy
+          </button>
+          <button class="btn-secondary" onclick="downloadImage()" title="Download PNG">
+            💾 Save
+          </button>
+          <button class="btn-secondary" id="btnShare" onclick="shareImage()" title="Share to Messenger/Apps">
+            📤 Share
+          </button>
+        </div>
+      </div>
+
+      <div class="preview-canvas-container">
+        <!-- Render Canvas for Receipt -->
+        <canvas id="receiptCanvas" class="canvas-active"></canvas>
+        <!-- Render Canvas for Authorization -->
+        <canvas id="authCanvas" class="canvas-hidden"></canvas>
+      </div>
+
+    </div>
+  </main>
+
+  <div class="toast" id="toast">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">Image copied to clipboard!</span>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       CK Transient Inn — 100% Client-Side Image Generator & Rate Engine
+       ========================================================================== */
+
+    // 1. Holiday Table & Peak Season Rules
+    const PH_HOLIDAYS_2026 = new Set([
+      "2026-01-01", "2026-01-02", "2026-02-17", "2026-04-02", "2026-04-03",
+      "2026-04-04", "2026-04-09", "2026-05-01", "2026-06-12", "2026-08-31",
+      "2026-11-01", "2026-11-02", "2026-11-30", "2026-12-08", "2026-12-24",
+      "2026-12-25", "2026-12-30", "2026-12-31"
+    ]);
+
+    function isPeakSeason(dateObj) {
+      const m = dateObj.getMonth() + 1;
+      const d = dateObj.getDate();
+      if (m === 12) return true;
+      if (m === 1 && d <= 15) return true;
+      if (m === 2) return true; // Panagbenga Festival
+      return false;
+    }
+
+    // 2. Exact Layout & Template Coordinates
+    const RECEIPT_CONFIG = {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      fontSize: 25,
+      fields: {
+        checkin: { pos: [200, 327] },
+        checkout: { pos: [200, 370] },
+        total_guests: { pos: [200, 415] },
+        vehicle: { pos: [200, 458] },
+        amount: { pos: [610, 863] },
+        dp: { pos: [610, 1008] },
+        balance: { pos: [610, 1118] }
+      },
+      visitorList: {
+        startPos: [80, 623],
+        yStep: 30,
+        maxRows: 5,
+        columns: {
+          name: { offset: 0, maxWidth: 500 },
+          age: { offset: 535, maxWidth: 60 }
+        }
+      }
+    };
+
+    const AUTH_CONFIG = {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      fontSize: 25,
+      fields: {
+        current_date: { pos: [140, 250] },
+        guest_header: { pos: [400, 368], maxWidth: 400 },
+        vehicle_model: { pos: [210, 393], maxWidth: 450 },
+        vehicle_plate: { pos: [710, 393], maxWidth: 200 },
+        stay_duration: { pos: [415, 422] },
+        checkin: { pos: [605, 422] },
+        checkout: { pos: [842, 422] }
+      },
+      visitorList: {
+        startPos: [150, 513],
+        yStep: 30,
+        maxRows: 3,
+        columns: {
+          name: { offset: 0, maxWidth: 380 },
+          age: { offset: 400, maxWidth: 60 },
+          id: { offset: 580, maxWidth: 200 }
+        }
+      }
+    };
+
+    // 3. State & Asset Preloading
+    let currentDocType = 'receipt';
+    let receiptImg = new Image();
+    let authImg = new Image();
+    let receiptLoaded = false;
+    let authLoaded = false;
+
+    // Visitors Array
+    let visitors = [
+      { name: '', age: '', id: '' },
+      { name: '', age: '', id: '' }
+    ];
+
+    // Initialize images
+    function preloadAssets() {
+      receiptImg.src = 'assets/Receipt.png';
+      receiptImg.onload = () => {
+        receiptLoaded = true;
+        renderReceipt();
+      };
+
+      authImg.src = 'assets/authorization.png';
+      authImg.onload = () => {
+        authLoaded = true;
+        renderAuth();
+      };
+    }
+
+    // 4. Rate Calculation Logic
+    function calculateStay(checkinStr, checkoutStr, dpVal = 0) {
+      if (!checkinStr || !checkoutStr) {
+        return { nights: 1, totalAmount: 1500, dp: dpVal, balance: Math.max(0, 1500 - dpVal) };
+      }
+
+      const dIn = new Date(checkinStr + 'T00:00:00');
+      const dOut = new Date(checkoutStr + 'T00:00:00');
+
+      if (isNaN(dIn) || isNaN(dOut) || dOut <= dIn) {
+        return { nights: 1, totalAmount: 1500, dp: dpVal, balance: Math.max(0, 1500 - dpVal) };
+      }
+
+      const diffTime = dOut - dIn;
+      const nights = Math.round(diffTime / (1000 * 60 * 60 * 24));
+      let totalAmount = 0;
+
+      let curr = new Date(dIn);
+      for (let i = 0; i < nights; i++) {
+        const y = curr.getFullYear();
+        const m = String(curr.getMonth() + 1).padStart(2, '0');
+        const d = String(curr.getDate()).padStart(2, '0');
+        const dateStr = `${y}-${m}-${d}`;
+
+        const dayOfWeek = curr.getDay(); // 0: Sun, 5: Fri, 6: Sat
+        const isWeekend = (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0);
+        const isHoliday = PH_HOLIDAYS_2026.has(dateStr);
+        const peak = isPeakSeason(curr);
+
+        if (peak || isWeekend || isHoliday) {
+          totalAmount += 1800;
+        } else {
+          totalAmount += 1500;
+        }
+
+        curr.setDate(curr.getDate() + 1);
+      }
+
+      return {
+        nights: nights,
+        totalAmount: totalAmount,
+        dp: dpVal,
+        balance: Math.max(0, totalAmount - dpVal)
+      };
+    }
+
+    // 5. Date Formatting Utility (Month/DD/YYYY)
+    function formatDate(dateStr) {
+      if (!dateStr) return '';
+      const parts = dateStr.split('-');
+      if (parts.length === 3) {
+        const year = parts[0];
+        const monthIndex = parseInt(parts[1], 10) - 1;
+        const day = parts[2].padStart(2, '0');
+        const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                        'July', 'August', 'September', 'October', 'November', 'December'];
+        if (monthIndex >= 0 && monthIndex < 12) {
+          return `${months[monthIndex]}/${day}/${year}`;
+        }
+      }
+      return dateStr;
+    }
+
+    function getManilaDateFormatted() {
+      const now = new Date();
+      const months = ['January', 'February', 'March', 'April', 'May', 'June',
+                      'July', 'August', 'September', 'October', 'November', 'December'];
+      const month = months[now.getMonth()];
+      const day = String(now.getDate()).padStart(2, '0');
+      const year = now.getFullYear();
+      return `${month}/${day}/${year}`;
+    }
+
+    // 6. Autofit Canvas Text Drawing Helper
+    function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false) {
+      if (!text) return;
+      text = String(text).trim();
+      let size = fontSize;
+      ctx.font = `${bold ? 'bold ' : ''}${size}px ${RECEIPT_CONFIG.fontFamily}`;
+
+      if (maxWidth) {
+        while (size > 10) {
+          const width = ctx.measureText(text).width;
+          if (width <= maxWidth) break;
+          size -= 2;
+          ctx.font = `${bold ? 'bold ' : ''}${size}px ${RECEIPT_CONFIG.fontFamily}`;
+        }
+      }
+
+      ctx.fillStyle = '#000000';
+      ctx.textBaseline = 'top';
+      ctx.fillText(text, x, y);
+    }
+
+    // 7. Render Receipt Canvas
+    function renderReceipt() {
+      const canvas = document.getElementById('receiptCanvas');
+      if (!canvas || !receiptLoaded) return;
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = receiptImg.naturalWidth || receiptImg.width;
+      canvas.height = receiptImg.naturalHeight || receiptImg.height;
+
+      // Draw background template
+      ctx.drawImage(receiptImg, 0, 0);
+
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      const guest = document.getElementById('inputGuest').value;
+      const vehicleModel = document.getElementById('inputVehicleModel').value;
+      const vehiclePlate = document.getElementById('inputVehiclePlate').value;
+      const amount = parseInt(document.getElementById('inputAmount').value || 0, 10);
+      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+      const balance = Math.max(0, amount - dp);
+
+      const vehicleCombined = vehicleModel ? (vehiclePlate && vehiclePlate !== 'N/A' ? `${vehicleModel} - ${vehiclePlate}` : vehicleModel) : 'N/A';
+
+      // Active visitor count
+      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
+      const totalGuestsStr = String(activeVisitors.length || (guest ? '1' : ''));
+
+      // Draw Fields
+      const cfg = RECEIPT_CONFIG;
+      drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, totalGuestsStr, cfg.fields.total_guests.pos[0], cfg.fields.total_guests.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, vehicleCombined, cfg.fields.vehicle.pos[0], cfg.fields.vehicle.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, `PHP ${amount.toLocaleString()}`, cfg.fields.amount.pos[0], cfg.fields.amount.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, `PHP ${dp.toLocaleString()}`, cfg.fields.dp.pos[0], cfg.fields.dp.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, `PHP ${balance.toLocaleString()}`, cfg.fields.balance.pos[0], cfg.fields.balance.pos[1], cfg.fontSize);
+
+      // Draw Visitors Table
+      let list = activeVisitors.length > 0 ? activeVisitors : (guest ? [{ name: guest, age: '', id: 'N/A' }] : []);
+      const vCfg = cfg.visitorList;
+      for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
+        const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
+        drawTextAutofit(ctx, list[i].name, vCfg.startPos[0] + vCfg.columns.name.offset, rowY, cfg.fontSize, vCfg.columns.name.maxWidth);
+        if (list[i].age) {
+          drawTextAutofit(ctx, list[i].age, vCfg.startPos[0] + vCfg.columns.age.offset, rowY, cfg.fontSize, vCfg.columns.age.maxWidth);
+        }
+      }
+    }
+
+    // 8. Render Authorization Canvas
+    function renderAuth() {
+      const canvas = document.getElementById('authCanvas');
+      if (!canvas || !authLoaded) return;
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = authImg.naturalWidth || authImg.width;
+      canvas.height = authImg.naturalHeight || authImg.height;
+
+      // Draw background template
+      ctx.drawImage(authImg, 0, 0);
+
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      const guest = document.getElementById('inputGuest').value;
+      const vehicleModel = document.getElementById('inputVehicleModel').value || 'N/A';
+      const vehiclePlate = document.getElementById('inputVehiclePlate').value || 'N/A';
+
+      const stayStats = calculateStay(checkin, checkout, 0);
+      const durationStr = String(stayStats.nights);
+
+      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
+      const mainGuest = guest || (activeVisitors.length > 0 ? activeVisitors[0].name : 'N/A');
+
+      const cfg = AUTH_CONFIG;
+      drawTextAutofit(ctx, getManilaDateFormatted(), cfg.fields.current_date.pos[0], cfg.fields.current_date.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, mainGuest, cfg.fields.guest_header.pos[0], cfg.fields.guest_header.pos[1], cfg.fontSize, cfg.fields.guest_header.maxWidth);
+      drawTextAutofit(ctx, vehicleModel, cfg.fields.vehicle_model.pos[0], cfg.fields.vehicle_model.pos[1], cfg.fontSize, cfg.fields.vehicle_model.maxWidth);
+      drawTextAutofit(ctx, vehiclePlate, cfg.fields.vehicle_plate.pos[0], cfg.fields.vehicle_plate.pos[1], cfg.fontSize, cfg.fields.vehicle_plate.maxWidth);
+      drawTextAutofit(ctx, durationStr, cfg.fields.stay_duration.pos[0], cfg.fields.stay_duration.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
+
+      // Extra visitors (exclude primary guest)
+      let extraVisitors = [];
+      if (activeVisitors.length > 0) {
+        if (activeVisitors.length > 1 && activeVisitors[0].name.toLowerCase() === mainGuest.toLowerCase()) {
+          extraVisitors = activeVisitors.slice(1);
+        } else if (activeVisitors.length > 1) {
+          extraVisitors = activeVisitors;
+        } else if (activeVisitors[0].name.toLowerCase() !== mainGuest.toLowerCase()) {
+          extraVisitors = activeVisitors;
+        }
+      }
+
+      const vCfg = cfg.visitorList;
+      for (let i = 0; i < Math.min(extraVisitors.length, vCfg.maxRows); i++) {
+        const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
+        drawTextAutofit(ctx, extraVisitors[i].name, vCfg.startPos[0] + vCfg.columns.name.offset, rowY, cfg.fontSize, vCfg.columns.name.maxWidth);
+        if (extraVisitors[i].age) {
+          drawTextAutofit(ctx, extraVisitors[i].age, vCfg.startPos[0] + vCfg.columns.age.offset, rowY, cfg.fontSize, vCfg.columns.age.maxWidth);
+        }
+        const idVal = extraVisitors[i].id || 'N/A';
+        drawTextAutofit(ctx, idVal, vCfg.startPos[0] + vCfg.columns.id.offset, rowY, cfg.fontSize, vCfg.columns.id.maxWidth);
+      }
+    }
+
+    // 9. Re-render both canvases
+    function updatePreviews() {
+      renderReceipt();
+      renderAuth();
+    }
+
+    // 10. Document Switcher (Receipt vs Auth)
+    function setDocType(type) {
+      currentDocType = type;
+      const btnReceipt = document.getElementById('btnViewReceipt');
+      const btnAuth = document.getElementById('btnViewAuth');
+      const receiptCanvas = document.getElementById('receiptCanvas');
+      const authCanvas = document.getElementById('authCanvas');
+
+      if (type === 'receipt') {
+        btnReceipt.classList.add('active');
+        btnAuth.classList.remove('active');
+        receiptCanvas.className = 'canvas-active';
+        authCanvas.className = 'canvas-hidden';
+      } else {
+        btnAuth.classList.add('active');
+        btnReceipt.classList.remove('active');
+        authCanvas.className = 'canvas-active';
+        receiptCanvas.className = 'canvas-hidden';
+      }
+    }
+
+    // 11. Visitor Table UI Manager
+    function renderVisitorRows() {
+      const container = document.getElementById('visitorsList');
+      container.innerHTML = '';
+
+      visitors.forEach((v, index) => {
+        const row = document.createElement('div');
+        row.className = 'visitor-row';
+        row.innerHTML = `
+          <input type="text" placeholder="Full Name" value="${v.name}" oninput="onVisitorChange(${index}, 'name', this.value)">
+          <input type="text" placeholder="Age" value="${v.age}" oninput="onVisitorChange(${index}, 'age', this.value)">
+          <input type="text" placeholder="ID Type" value="${v.id}" oninput="onVisitorChange(${index}, 'id', this.value)">
+          <button class="btn-icon" onclick="removeVisitorRow(${index})" title="Remove">✕</button>
+        `;
+        container.appendChild(row);
+      });
+    }
+
+    function addVisitorRow() {
+      if (visitors.length < 5) {
+        visitors.push({ name: '', age: '', id: '' });
+        renderVisitorRows();
+      }
+    }
+
+    function removeVisitorRow(index) {
+      visitors.splice(index, 1);
+      if (visitors.length === 0) {
+        visitors.push({ name: '', age: '', id: '' });
+      }
+      renderVisitorRows();
+      updatePreviews();
+    }
+
+    function onVisitorChange(index, field, value) {
+      visitors[index][field] = value;
+      updatePreviews();
+    }
+
+    // 12. Smart Chat Text Parsing Engine
+    function parseChatText() {
+      const rawText = document.getElementById('chatInput').value;
+      if (!rawText.trim()) return;
+
+      const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      let parsedGuest = '';
+      let parsedCheckin = '';
+      let parsedCheckout = '';
+      let parsedVehicleModel = '';
+      let parsedVehiclePlate = '';
+      let parsedAmount = 0;
+      let parsedDp = 0;
+      let parsedVisitors = [];
+
+      // Regexes
+      const dateRangeMatch = rawText.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2})\s*(?:to|-|–|until)\s*(\d{4}[-/]\d{1,2}[-/]\d{1,2})/i);
+      if (dateRangeMatch) {
+        parsedCheckin = normalizeDate(dateRangeMatch[1]);
+        parsedCheckout = normalizeDate(dateRangeMatch[2]);
+      }
+
+      const dpMatch = rawText.match(/(?:dp|downpayment|down|deposit)[\s:]*(?:php|p|₱)?\s*(\d[\d,]*)/i);
+      if (dpMatch) {
+        parsedDp = parseInt(dpMatch[1].replace(/,/g, ''), 10);
+      }
+
+      const amountMatch = rawText.match(/(?:amount|total|rate|price)[\s:]*(?:php|p|₱)?\s*(\d[\d,]*)/i);
+      if (amountMatch) {
+        parsedAmount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
+      }
+
+      const vehicleMatch = rawText.match(/(?:vehicle|car|plate|model)[\s:]*([^\n]+)/i);
+      if (vehicleMatch) {
+        const vText = vehicleMatch[1].trim();
+        if (vText.includes(' - ')) {
+          const parts = vText.split(' - ');
+          parsedVehicleModel = parts[0].trim();
+          parsedVehiclePlate = parts[1].trim();
+        } else {
+          parsedVehicleModel = vText;
+        }
+      }
+
+      // Guest / Visitor parsing
+      let inVisitorBlock = false;
+      for (const line of lines) {
+        const guestLineMatch = line.match(/^(?:guest|name|primary guest)[\s:]+(.*)$/i);
+        if (guestLineMatch) {
+          const val = guestLineMatch[1].trim();
+          if (val && !parsedGuest) {
+            const pv = parseSingleVisitorString(val);
+            parsedGuest = pv.name;
+            if (pv.age || pv.id !== 'N/A') {
+              parsedVisitors.push(pv);
+            }
+          }
+          continue;
+        }
+
+        if (/^(?:visitors|companion|guests|additional guests)[\s:]*/i.test(line)) {
+          inVisitorBlock = true;
+          const after = line.replace(/^(?:visitors|companion|guests|additional guests)[\s:]*/i, '').trim();
+          if (after) {
+            splitNames(after).forEach(sub => parsedVisitors.push(parseSingleVisitorString(sub)));
+          }
+          continue;
+        }
+
+        if (inVisitorBlock) {
+          if (/^(?:dates|vehicle|amount|dp|rate|total|price|note)[\s:]/i.test(line)) {
+            inVisitorBlock = false;
+          } else {
+            splitNames(line).forEach(sub => parsedVisitors.push(parseSingleVisitorString(sub)));
+          }
+        }
+      }
+
+      // Fill Form Elements
+      if (parsedGuest) document.getElementById('inputGuest').value = parsedGuest;
+      if (parsedCheckin) document.getElementById('inputCheckin').value = parsedCheckin;
+      if (parsedCheckout) document.getElementById('inputCheckout').value = parsedCheckout;
+      if (parsedVehicleModel) document.getElementById('inputVehicleModel').value = parsedVehicleModel;
+      if (parsedVehiclePlate) document.getElementById('inputVehiclePlate').value = parsedVehiclePlate;
+
+      if (parsedCheckin && parsedCheckout) {
+        const stay = calculateStay(parsedCheckin, parsedCheckout, parsedDp);
+        if (parsedAmount === 0) parsedAmount = stay.totalAmount;
+      }
+
+      document.getElementById('inputAmount').value = parsedAmount || 1500;
+      document.getElementById('inputDp').value = parsedDp || 0;
+
+      if (parsedVisitors.length > 0) {
+        visitors = parsedVisitors.slice(0, 5);
+      } else if (parsedGuest) {
+        visitors = [{ name: parsedGuest, age: '', id: 'N/A' }];
+      }
+
+      renderVisitorRows();
+      updateFinancialBanner();
+      updatePreviews();
+      showToast('✨ Text parsed and form auto-filled!');
+    }
+
+    function parseSingleVisitorString(str) {
+      str = str.trim();
+      const m = str.match(/^(.*?)\s*\((\d+)\)\s*(.*)$/);
+      if (m) {
+        return { name: titleCase(m[1]), age: m[2], id: titleCase(m[3]) || 'N/A' };
+      }
+      return { name: titleCase(str), age: '', id: 'N/A' };
+    }
+
+    function splitNames(text) {
+      return text.replace(/[&,\n]/g, ';').replace(/\band\b/gi, ';').split(';').map(p => p.trim()).filter(p => p.length > 0);
+    }
+
+    function normalizeDate(str) {
+      const parts = str.replace(/\//g, '-').split('-');
+      if (parts.length === 3) {
+        return `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+      }
+      return str;
+    }
+
+    function titleCase(str) {
+      return str.toLowerCase().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    }
+
+    // 13. Financial Banner Updating
+    function updateFinancialBanner() {
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+      const stay = calculateStay(checkin, checkout, dp);
+
+      const manualAmount = parseInt(document.getElementById('inputAmount').value, 10);
+      const finalTotal = !isNaN(manualAmount) && manualAmount > 0 ? manualAmount : stay.totalAmount;
+      const finalBalance = Math.max(0, finalTotal - dp);
+
+      document.getElementById('statNights').textContent = stay.nights;
+      document.getElementById('statTotal').textContent = `₱${finalTotal.toLocaleString()}`;
+      document.getElementById('statDp').textContent = `₱${dp.toLocaleString()}`;
+      document.getElementById('statBalance').textContent = `₱${finalBalance.toLocaleString()}`;
+    }
+
+    function onDateChange() {
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+
+      const stay = calculateStay(checkin, checkout, dp);
+      document.getElementById('inputAmount').value = stay.totalAmount;
+      updateFinancialBanner();
+      updatePreviews();
+    }
+
+    function onManualAmountChange() {
+      updateFinancialBanner();
+      updatePreviews();
+    }
+
+    function onFormChange() {
+      updatePreviews();
+    }
+
+    // 14. Sample Text & Form Reset
+    function loadSampleText() {
+      document.getElementById('chatInput').value = 
+`Guest: Juan Dela Cruz (30) Driver License
+Dates: 2026-05-10 to 2026-05-12
+Vehicle: Toyota Innova - XYZ 9876
+DP: 1000
+Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
+      parseChatText();
+    }
+
+    function clearForm() {
+      document.getElementById('chatInput').value = '';
+      document.getElementById('inputGuest').value = '';
+      document.getElementById('inputCheckin').value = '';
+      document.getElementById('inputCheckout').value = '';
+      document.getElementById('inputVehicleModel').value = '';
+      document.getElementById('inputVehiclePlate').value = '';
+      document.getElementById('inputAmount').value = '1500';
+      document.getElementById('inputDp').value = '0';
+      visitors = [{ name: '', age: '', id: '' }, { name: '', age: '', id: '' }];
+      renderVisitorRows();
+      updateFinancialBanner();
+      updatePreviews();
+      showToast('🔄 Form reset');
+    }
+
+    // 15. Export & Action Handlers
+    function getActiveCanvas() {
+      return currentDocType === 'receipt' ? document.getElementById('receiptCanvas') : document.getElementById('authCanvas');
+    }
+
+    function copyImageToClipboard() {
+      const canvas = getActiveCanvas();
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        if (navigator.clipboard && navigator.clipboard.write) {
+          const item = new ClipboardItem({ 'image/png': blob });
+          navigator.clipboard.write([item]).then(() => {
+            showToast(`📋 ${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'} copied to clipboard!`);
+          }).catch((err) => {
+            showToast('⚠️ Direct clipboard write restricted; downloading instead.');
+            downloadImage();
+          });
+        } else {
+          downloadImage();
+        }
+      }, 'image/png');
+    }
+
+    function downloadImage() {
+      const canvas = getActiveCanvas();
+      const guestName = (document.getElementById('inputGuest').value || 'Guest').replace(/\s+/g, '_');
+      const filename = `${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}_${guestName}.png`;
+
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast(`💾 Saved ${filename}`);
+    }
+
+    function shareImage() {
+      const canvas = getActiveCanvas();
+      const guestName = (document.getElementById('inputGuest').value || 'Guest').replace(/\s+/g, '_');
+      const filename = `${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}_${guestName}.png`;
+
+      canvas.toBlob((blob) => {
+        if (!blob) return;
+        const file = new File([blob], filename, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({
+            files: [file],
+            title: `CK Transient Inn ${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}`,
+            text: `Here is the ${currentDocType === 'receipt' ? 'Receipt' : 'Gate Authorization Form'} for ${guestName}.`
+          }).then(() => {
+            showToast('📤 Shared successfully!');
+          }).catch((err) => {
+            if (err.name !== 'AbortError') copyImageToClipboard();
+          });
+        } else {
+          copyImageToClipboard();
+        }
+      }, 'image/png');
+    }
+
+    // 16. Mobile View Switcher
+    function switchMobileView(view) {
+      const panel = document.getElementById('panelSection');
+      const preview = document.getElementById('previewSection');
+      const btnForm = document.getElementById('tabFormBtn');
+      const btnPreview = document.getElementById('tabPreviewBtn');
+
+      if (view === 'form') {
+        panel.classList.remove('mobile-hide');
+        preview.classList.add('mobile-hide');
+        btnForm.classList.add('active');
+        btnPreview.classList.remove('active');
+      } else {
+        panel.classList.add('mobile-hide');
+        preview.classList.remove('mobile-hide');
+        btnPreview.classList.add('active');
+        btnForm.classList.remove('active');
+        updatePreviews();
+      }
+    }
+
+    // 17. Toast Notification
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2500);
+    }
+
+    // 18. Service Worker Registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+
+    // 19. Bootstrap
+    window.addEventListener('DOMContentLoaded', () => {
+      preloadAssets();
+      renderVisitorRows();
+      updateFinancialBanner();
+      
+      // Default to today and tomorrow
+      const today = new Date();
+      const tomorrow = new Date();
+      tomorrow.setDate(today.getDate() + 2);
+      
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('inputCheckin').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
+      document.getElementById('inputCheckout').value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth()+1)}-${pad(tomorrow.getDate())}`;
+      onDateChange();
+    });
+  </script>
+</body>
+</html>

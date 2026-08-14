@@ -1,0 +1,18 @@
+{
+  "name": "CK Transient Inn Generator",
+  "short_name": "CK Generator",
+  "description": "Local & Offline Receipt and Gate Authorization Generator for CK Transient Inn Baguio City",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0c121e",
+  "theme_color": "#14b8a6",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "assets/Receipt.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -17,9 +17,7 @@ manila_tz = pytz.timezone('Asia/Manila')
 
 ROOT_DIR = Path(__file__).resolve().parent
 POSSIBLE_TEMPLATE_DIRS = [
-    ROOT_DIR / "fb_bot" / "assets",
     ROOT_DIR / "assets",
-    ROOT_DIR / "fb_bot",
     ROOT_DIR
 ]
 
@@ -440,7 +438,7 @@ def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the Receipt image using the standard template."""
     tmpl_path = get_template_path("Receipt.png")
     if not tmpl_path:
-        raise FileNotFoundError("Could not find Receipt.png template in fb_bot/assets or assets.")
+        raise FileNotFoundError("Could not find Receipt.png template in assets directory.")
         
     img = Image.open(tmpl_path).convert("RGBA")
     draw = ImageDraw.Draw(img)
@@ -491,7 +489,7 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the Authorization image using the standard template."""
     tmpl_path = get_template_path("authorization.png")
     if not tmpl_path:
-        raise FileNotFoundError("Could not find authorization.png template in fb_bot/assets or assets.")
+        raise FileNotFoundError("Could not find authorization.png template in assets directory.")
         
     img = Image.open(tmpl_path).convert("RGBA")
     draw = ImageDraw.Draw(img)

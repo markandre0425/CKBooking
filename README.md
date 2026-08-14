@@ -1,69 +1,46 @@
-# CKBOOKING
+# CK Transient Inn - Local Image Generator
 
-This repo contains the current CK Transient Inn automation scripts. The active code is organized around two main folders:
+Local web app and rendering engine for generating guest **Receipts** and **Gate Authorization Forms** for CK Transient Inn (Baguio City).
 
-- `fb_bot/` for the Facebook Messenger webhook bot and related bot helpers
-- `fb_post/` for Facebook post generation and posting utilities
+## 🌐 Live GitHub Pages App (Mobile & Web)
+You can open and use this directly on any phone or desktop without installing Python:
+👉 **`https://markandre0425.github.io/CKBooking/`**
 
-Root-level utility scripts are still used for operations that apply to the whole repo, such as `reminders.py`, `inspect_db.py`, and `db_tool.py`.
+### Enable GitHub Pages on your repository:
+1. Go to your GitHub Repository: **Settings** $\rightarrow$ **Pages**.
+2. Under **Build and deployment** $\rightarrow$ **Source**: select **Deploy from a branch**.
+3. Select Branch: **`main`** and folder: **`/ (root)`**.
+4. Click **Save**.
 
-## Current Layout
+---
 
-- `fb_bot/fb_webhook.py`: active Flask webhook for Messenger replies
-- `fb_bot/scripts/healthcheck.py`: external webhook health check and alerting
-- `fb_bot/db.py`: shared SQLite access for bot memory and context
-- `fb_post/fb_poster.py`: Facebook posting workflow entrypoint
-- `reminders.py`: root-level reminder sender
-- `inspect_db.py`: quick database inspection helper
-- `db_tool.py`: CLI helper for ad hoc SQL queries
+## Features
+- 🚀 **100% Client-Side**: Generates images right in the browser using HTML5 Canvas—no servers, zero setup.
+- 📱 **Mobile PWA & Offline Support**: Works offline and can be installed via "Add to Home Screen" on iOS & Android.
+- 📤 **Native Mobile Sharing**: Tap "Share" to send images directly into Facebook Messenger or Viber.
+- 💬 **Smart Chat Parser**: Paste raw chat text from guests to instantly auto-fill all form fields.
+- 🧮 **Automatic Rate Engine**: Automatic Baguio season, weekend, and holiday rate calculations.
 
-## Environment Files
+---
 
-The repo currently uses two explicit env loading paths:
+## Alternative: Local Python Server
 
-- `fb_bot/.env`: used by the running Messenger bot and bot-local scripts
-- `.env`: used by root-level utility scripts
-
-There should be no reliance on implicit `load_dotenv()` discovery between the two locations.
-
-## Runtime Notes
-
-- The canonical database path is `/home/andre/CKBOOKING/ck_booking.db`
-- The Messenger webhook runs on port `5006`
-- PM2 should use `/home/andre/venv/bin/python3` as the interpreter for `fb_bot`
-
-## Common Commands
-
+If you prefer running locally via Python/Flask:
 ```bash
-# fb_bot runs under Gunicorn (see fb_bot/scripts/run_gunicorn.sh and fb_bot/README.md)
-pm2 restart fb_bot --update-env
-/home/andre/venv/bin/python3 /home/andre/CKBOOKING/fb_bot/scripts/healthcheck.py
-/home/andre/venv/bin/python3 /home/andre/CKBOOKING/fb_post/fb_poster.py
-/home/andre/venv/bin/python3 /home/andre/CKBOOKING/inspect_db.py
-python3 /home/andre/CKBOOKING/db_tool.py "SELECT name FROM sqlite_master WHERE type='table'"
+./booking
+# or
+bash start_generator.sh
+```
+The app will automatically initialize the local Python virtual environment, install dependencies, and open `http://127.0.0.1:5055` in your default browser.
+
+### 2. Run Tests
+```bash
+.venv/bin/python -m unittest test_local_generator.py
 ```
 
-## Smoke testing (automated + manual)
-
-After deploy or PM2 changes:
-
-```bash
-bash /home/andre/CKBOOKING/fb_bot/scripts/smoke_test_webhook.sh
-```
-
-This runs `fb_bot` unit tests, checks local `GET/POST /webhook`, and (by default) the public URL healthcheck. It does **not** send Facebook messages — in Messenger, manually verify replies for rates, location, photos, and messages with punctuation.
-
-Set `SMOKE_CHECK_PUBLIC=0` to skip the external healthcheck (e.g. offline debugging).
-
-## Gunicorn tuning
-
-`fb_bot/scripts/run_gunicorn.sh` uses **`gthread`** workers so `--threads` is honored. Override via environment:
-
-- `GUNICORN_WORKERS` (default `2`)
-- `GUNICORN_THREADS` (default `1`) — increase for concurrent I/O-bound webhook threads if needed
-- `GUNICORN_TIMEOUT` (default `120` seconds) — raise if OpenClaw or Graph calls occasionally exceed this
-
-## Notes
-
-- `fb_bot/README.md` contains bot-specific operational notes
-- This root README is meant to describe the current repo layout, not aspirational architecture
+## Directory Structure
+- `local_generator_app.py`: Flask web server and API endpoints.
+- `local_image_engine.py`: Image generation, date math, and booking text parser.
+- `templates/generator.html`: Interactive web interface.
+- `assets/`: Image templates (`Receipt.png`, `authorization.png`).
+- `start_generator.sh` / `booking`: One-click startup scripts.
