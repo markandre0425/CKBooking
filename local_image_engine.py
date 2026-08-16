@@ -30,6 +30,39 @@ def get_template_path(filename: str) -> Optional[Path]:
     return None
 
 # ── CONFIGURATION TABLES ────────────────────────────────────────────────────
+NEW_RECEIPT_CONFIG = {
+    "template": "New Receipt.jpeg",
+    "fonts": {
+        "default": 16,
+        "bold": 16,
+        "large": 20,
+        "small": 13
+    },
+    "fields": {
+        "guest_name": {"pos": (200, 300), "font": "bold", "max_width": 320},
+        "date_issued": {"pos": (200, 315), "font": "default", "max_width": 320},
+        "checkin": {"pos": (200, 347), "font": "default", "max_width": 320},
+        "checkout": {"pos": (560, 283), "font": "default", "max_width": 180},
+        "pax": {"pos": (560, 315), "font": "default", "max_width": 180},
+        "qty": {"pos": (330, 448), "font": "default", "max_width": 100},
+        "rate": {"pos": (455, 448), "font": "default", "max_width": 120},
+        "amount": {"pos": (615, 448), "font": "default", "max_width": 120},
+        "dp": {"pos": (615, 498), "font": "default", "max_width": 120},
+        "security_deposit": {"pos": (615, 548), "font": "default", "max_width": 120},
+        "amount_words": {"pos": (215, 616), "font": "small", "max_width": 450, "fill": "#333333"},
+        "balance_total": {"pos": (565, 588), "font": "large", "max_width": 160}
+    },
+    "visitor_list": {
+        "start_pos": (200, 700),
+        "y_step": 22,
+        "max_rows": 5,
+        "columns": {
+            "name": {"offset": 0, "max_width": 340},
+            "age": {"offset": 410, "max_width": 60}
+        }
+    }
+}
+
 RECEIPT_CONFIG = {
     "fonts": {"default": 25, "header": 30},
     "fields": {
@@ -51,6 +84,33 @@ RECEIPT_CONFIG = {
         }
     }
 }
+
+def number_to_words_pesos(num: int) -> str:
+    """Converts a number into English words with Pesos suffix."""
+    if num <= 0:
+        return "Zero Pesos Only"
+    ones = ["", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+            "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"]
+    tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"]
+    
+    def helper(n: int) -> str:
+        if n >= 1000000:
+            rem = helper(n % 1000000)
+            return helper(n // 1000000) + " Million" + (" " + rem if rem else "")
+        elif n >= 1000:
+            rem = helper(n % 1000)
+            return helper(n // 1000) + " Thousand" + (" " + rem if rem else "")
+        elif n >= 100:
+            rem = helper(n % 100)
+            return helper(n // 100) + " Hundred" + (" " + rem if rem else "")
+        elif n >= 20:
+            return tens[n // 10] + (" " + ones[n % 10] if n % 10 else "")
+        else:
+            return ones[n]
+            
+    words = helper(num).strip()
+    words = " ".join(words.split())
+    return f"{words} Pesos Only"
 
 AUTH_CONFIG = {
     "fonts": {"default": 25},
@@ -414,8 +474,9 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
 # ── DRAWING UTILITIES ───────────────────────────────────────────────────────
 def draw_text_autofit(draw: ImageDraw.ImageDraw, pos: Tuple[int, int], text: str, 
                        fill: str = "black", font_size: int = 25, 
-                       max_width: Optional[int] = None, bold: bool = False):
-    """Draws text on PIL image, automatically scaling font down if exceeding max_width."""
+                       max_width: Optional[int] = None, bold: bool = False,
+                       bg_color: Optional[str] = None, bg_padding: int = 2):
+    """Draws text on PIL image with autofit and optional background plate."""
     text = str(text or "")
     if not text:
         return
@@ -423,19 +484,110 @@ def draw_text_autofit(draw: ImageDraw.ImageDraw, pos: Tuple[int, int], text: str
     font = get_font(current_size, bold=bold)
     
     if max_width:
-        while current_size > 10:
+        while current_size > 9:
             bbox = draw.textbbox(pos, text, font=font)
             width = bbox[2] - bbox[0]
             if width <= max_width:
                 break
-            current_size -= 2
+            current_size -= 1
             font = get_font(current_size, bold=bold)
             
+    if bg_color:
+        bbox = draw.textbbox(pos, text, font=font)
+        draw.rectangle((bbox[0] - bg_padding, bbox[1] - bg_padding, bbox[2] + bg_padding, bbox[3] + bg_padding), fill=bg_color)
+        
     draw.text(pos, text, fill=fill, font=font)
 
 # ── IMAGE GENERATION ────────────────────────────────────────────────────────
+def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
+    """Generates the modern Receipt image using the New Receipt.jpeg template."""
+    tmpl_path = get_template_path(NEW_RECEIPT_CONFIG["template"])
+    if not tmpl_path:
+        raise FileNotFoundError(f"Could not find {NEW_RECEIPT_CONFIG['template']} in assets directory.")
+        
+    img = Image.open(tmpl_path).convert("RGBA")
+    draw = ImageDraw.Draw(img)
+    cfg = NEW_RECEIPT_CONFIG
+    
+    # 1. Prepare values
+    amount_val = int(data.get("amount", 0) or 0)
+    dp_val = int(data.get("dp", 0) or 0)
+    balance_val = int(data.get("balance", max(0, amount_val - dp_val)) or 0)
+    
+    dt_in = parse_iso_date(data.get("checkin", ""))
+    dt_out = parse_iso_date(data.get("checkout", ""))
+    nights = (dt_out - dt_in).days if (dt_in and dt_out and dt_out > dt_in) else int(data.get("nights", data.get("duration_days", 1)) or 1)
+    
+    visitors = data.get("visitors", [])
+    active_visitors = [v for v in visitors if v.get("name")]
+    pax_count = str(data.get("total_guests") or (len(active_visitors) if active_visitors else (1 if data.get("guest") else "1")))
+    
+    date_issued_str = format_date(data.get("date_issued", "")) or datetime.now(manila_tz).strftime("%B/%d/%Y")
+    
+    # Average nightly rate
+    rate_val = int(amount_val / nights) if nights > 0 and amount_val > 0 else 1800
+    
+    amount_in_words_str = data.get("amount_words") or number_to_words_pesos(balance_val if balance_val > 0 else amount_val)
+
+    fields_map = {
+        "guest_name": str(data.get("guest", "") or (visitors[0].get("name") if visitors else "N/A")),
+        "date_issued": date_issued_str,
+        "checkin": format_date(data.get("checkin", "")),
+        "checkout": format_date(data.get("checkout", "")),
+        "pax": f"{pax_count} Pax",
+        "qty": f"{nights} Nights" if nights > 1 else f"{nights} Night",
+        "rate": f"PHP {rate_val:,}",
+        "amount": f"PHP {amount_val:,}",
+        "dp": f"PHP {dp_val:,}",
+        "security_deposit": str(data.get("security_deposit", "N/A")),
+        "amount_words": amount_in_words_str,
+        "balance_total": f"{balance_val:,}"
+    }
+    
+    # Draw configured fields sorted by z_index (lower numbers drawn first, higher numbers drawn on top)
+    sorted_fields = sorted(cfg["fields"].items(), key=lambda item: item[1].get("z_index", 0))
+    for field_name, field_cfg in sorted_fields:
+        field_value = fields_map.get(field_name, "")
+        if not field_value:
+            continue
+        f_type = field_cfg.get("font", "default")
+        f_size = cfg["fonts"].get(f_type, cfg["fonts"]["default"])
+        f_bold = (f_type == "bold" or f_type == "large")
+        f_color = field_cfg.get("fill", "black")
+        bg_col = field_cfg.get("bg_color")
+        
+        draw_text_autofit(
+            draw, field_cfg["pos"], field_value,
+            fill=f_color, font_size=f_size,
+            max_width=field_cfg.get("max_width"),
+            bold=f_bold,
+            bg_color=bg_col
+        )
+        
+    # Draw Visitors table (up to 5 rows)
+    v_cfg = cfg["visitor_list"]
+    display_visitors = active_visitors if active_visitors else ([{"name": data.get("guest"), "age": ""}] if data.get("guest") else [])
+    
+    for i, visitor in enumerate(display_visitors[:v_cfg["max_rows"]]):
+        row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
+        v_name = visitor.get("name", "")
+        v_age = str(visitor.get("age", ""))
+        
+        name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
+        draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["small"], v_cfg["columns"]["name"]["max_width"])
+        
+        if v_age:
+            age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
+            draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["small"], v_cfg["columns"]["age"]["max_width"])
+            
+    return img
+
 def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
-    """Generates the Receipt image using the standard template."""
+    """Generates Receipt image, automatically using New Receipt.jpeg if available."""
+    template_pref = data.get("template", "new")
+    if template_pref != "classic" and get_template_path(NEW_RECEIPT_CONFIG["template"]):
+        return generate_new_receipt_image(data)
+
     tmpl_path = get_template_path("Receipt.png")
     if not tmpl_path:
         raise FileNotFoundError("Could not find Receipt.png template in assets directory.")
@@ -467,7 +619,6 @@ def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
     v_cfg = cfg["visitor_list"]
     visitors = data.get("visitors", [])
     
-    # If visitors is empty but guest is provided, create primary visitor
     if not visitors and data.get("guest"):
         visitors = [{"name": data.get("guest"), "age": "", "id": "N/A"}]
         

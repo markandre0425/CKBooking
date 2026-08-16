@@ -4,7 +4,7 @@ Flask server for CK Transient Inn local Receipt & Authorization Image Generator.
 Provides instant live preview, smart parsing, and clipboard copy capabilities.
 """
 
-from flask import Flask, render_template, request, jsonify, send_file, Response
+from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
 import io
 import os
 import sys
@@ -21,19 +21,34 @@ from local_image_engine import (
     get_template_path
 )
 
-app = Flask(__name__, template_folder="templates")
+ROOT_DIR = Path(__file__).resolve().parent
+app = Flask(__name__)
 
 @app.route("/")
 def index():
-    return render_template("generator.html")
+    return send_from_directory(ROOT_DIR, "index.html")
+
+@app.route("/assets/<path:filename>")
+def serve_assets(filename):
+    return send_from_directory(ROOT_DIR / "assets", filename)
+
+@app.route("/manifest.json")
+def serve_manifest():
+    return send_from_directory(ROOT_DIR, "manifest.json", mimetype="application/manifest+json")
+
+@app.route("/sw.js")
+def serve_sw():
+    return send_from_directory(ROOT_DIR, "sw.js", mimetype="application/javascript")
 
 @app.route("/api/health")
 def health():
+    new_receipt_found = get_template_path("New Receipt.jpeg") is not None
     receipt_found = get_template_path("Receipt.png") is not None
     auth_found = get_template_path("authorization.png") is not None
     return jsonify({
-        "status": "ok" if (receipt_found and auth_found) else "warning",
-        "receipt_template": bool(receipt_found),
+        "status": "ok" if ((new_receipt_found or receipt_found) and auth_found) else "warning",
+        "new_receipt_template": bool(new_receipt_found),
+        "receipt_template": bool(receipt_found or new_receipt_found),
         "auth_template": bool(auth_found)
     })
 

@@ -1,17 +1,20 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0c121e">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>CK Transient Inn — Image Generator</title>
-  
+
   <link rel="manifest" href="manifest.json">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
 
   <style>
     :root {
@@ -226,7 +229,8 @@
       transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    textarea:focus, input:focus {
+    textarea:focus,
+    input:focus {
       outline: none;
       border-color: var(--border-focus);
       box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
@@ -315,7 +319,9 @@
       letter-spacing: 0.04em;
     }
 
-    input[type="text"], input[type="date"], input[type="number"] {
+    input[type="text"],
+    input[type="date"],
+    input[type="number"] {
       width: 100%;
       background: var(--bg-input);
       border: 1px solid var(--border-color);
@@ -394,6 +400,8 @@
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
       padding: 12px 20px;
+      flex-wrap: wrap;
+      gap: 12px;
     }
 
     .segmented-control {
@@ -402,11 +410,12 @@
       padding: 4px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border-color);
+      gap: 2px;
     }
 
     .segment-btn {
-      padding: 6px 16px;
-      font-size: 0.85rem;
+      padding: 6px 14px;
+      font-size: 0.82rem;
       font-weight: 600;
       color: var(--text-muted);
       border-radius: var(--radius-sm);
@@ -483,12 +492,15 @@
       main {
         grid-template-columns: 1fr;
       }
+
       .mobile-nav-tabs {
         display: flex;
       }
+
       .mobile-hide {
         display: none !important;
       }
+
       .preview-canvas-container {
         min-height: 400px;
         padding: 12px;
@@ -528,7 +540,7 @@
   <main>
     <!-- Left Column: Controls & Inputs -->
     <div class="panel" id="panelSection">
-      
+
       <!-- Smart Chat Parser Card -->
       <div class="card">
         <div class="card-header">
@@ -537,7 +549,8 @@
           </div>
           <span class="card-badge">Auto-Fill</span>
         </div>
-        <textarea id="chatInput" placeholder="Paste booking message from Messenger or Viber here...&#10;e.g.&#10;Guest: Juan Dela Cruz (30) Driver License&#10;Dates: 2026-05-10 to 2026-05-12&#10;Vehicle: Toyota Innova - XYZ 9876&#10;DP: 1000"></textarea>
+        <textarea id="chatInput"
+          placeholder="Paste booking message from Messenger or Viber here...&#10;e.g.&#10;Guest: Juan Dela Cruz (30) Driver License&#10;Dates: 2026-05-10 to 2026-05-12&#10;Vehicle: Toyota Innova - XYZ 9876&#10;DP: 1000"></textarea>
         <div class="parse-actions">
           <button class="btn-primary" onclick="parseChatText()" style="flex: 1;">
             ✨ Parse & Auto-Fill
@@ -586,6 +599,16 @@
           </div>
 
           <div class="form-group">
+            <label>Date Issued</label>
+            <input type="date" id="inputDateIssued" onchange="onFormChange()">
+          </div>
+
+          <div class="form-group">
+            <label>No. of Pax</label>
+            <input type="text" id="inputPax" placeholder="e.g. 3 Pax" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group">
             <label>Check-in Date</label>
             <input type="date" id="inputCheckin" onchange="onDateChange()">
           </div>
@@ -614,6 +637,17 @@
             <label>Downpayment (PHP)</label>
             <input type="number" id="inputDp" placeholder="0" oninput="onManualAmountChange()">
           </div>
+
+          <div class="form-group full">
+            <label>Security Deposit</label>
+            <input type="text" id="inputSecurityDeposit" value="PHP 0" placeholder="e.g. PHP 0 or PHP 1,000"
+              oninput="onFormChange()">
+          </div>
+
+          <div class="form-group full">
+            <label>Amount in Words (Optional Override)</label>
+            <input type="text" id="inputAmountWords" placeholder="Auto-generated in words" oninput="onFormChange()">
+          </div>
         </div>
       </div>
 
@@ -637,11 +671,14 @@
 
     <!-- Right Column: Live Visual Canvas Preview -->
     <div class="preview-stage" id="previewSection">
-      
+
       <div class="preview-header">
         <div class="segmented-control">
-          <button class="segment-btn active" id="btnViewReceipt" onclick="setDocType('receipt')">
-            📄 Receipt
+          <button class="segment-btn active" id="btnViewNewReceipt" onclick="setDocType('new_receipt')">
+            ✨ New Receipt
+          </button>
+          <button class="segment-btn" id="btnViewClassicReceipt" onclick="setDocType('classic_receipt')">
+            📄 Classic Receipt
           </button>
           <button class="segment-btn" id="btnViewAuth" onclick="setDocType('auth')">
             🛡️ Authorization
@@ -662,9 +699,11 @@
       </div>
 
       <div class="preview-canvas-container">
-        <!-- Render Canvas for Receipt -->
-        <canvas id="receiptCanvas" class="canvas-active"></canvas>
-        <!-- Render Canvas for Authorization -->
+        <!-- Render Canvas for New Receipt (768x1024) -->
+        <canvas id="newReceiptCanvas" class="canvas-active"></canvas>
+        <!-- Render Canvas for Classic Receipt (1000x1250) -->
+        <canvas id="classicReceiptCanvas" class="canvas-hidden"></canvas>
+        <!-- Render Canvas for Authorization (1000x1250) -->
         <canvas id="authCanvas" class="canvas-hidden"></canvas>
       </div>
 
@@ -699,7 +738,45 @@
     }
 
     // 2. Exact Layout & Template Coordinates
-    const RECEIPT_CONFIG = {
+    // ─── NEW RECEIPT 2026 CONFIGURATION (768 x 1024) ─────────────────────────
+    // Edit (x, y) coordinates below to position text on New Receipt.jpeg:
+    const NEW_RECEIPT_CONFIG = {
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+      fonts: {
+        default: 16,
+        bold: 16,
+        large: 20,
+        small: 13
+      },
+      fields: {
+        guest_name: { pos: [200, 289.8], font: 'bold', maxWidth: 320 },
+        date_issued: { pos: [200, 322.5], font: 'default', maxWidth: 320 },
+        checkin: { pos: [200, 353.5], font: 'default', maxWidth: 320 },
+        checkout: { pos: [560, 289], font: 'default', maxWidth: 180 },
+        pax: { pos: [560, 323], font: 'default', maxWidth: 180 },
+        // Description Table:
+        qty: { pos: [307, 462], font: 'default', maxWidth: 100 },
+        rate: { pos: [439.8, 462], font: 'default', maxWidth: 120 },
+        amount: { pos: [595, 500], font: 'default', maxWidth: 120 },
+        dp: { pos: [595, 515], font: 'default', maxWidth: 120 },
+        security_deposit: { pos: [595, 560], font: 'default', maxWidth: 120 },
+        // Total & Words:
+        amount_words: { pos: [215, 616], font: 'small', maxWidth: 450, fill: '#333333' },
+        balance_total: { pos: [565, 588], font: 'large', maxWidth: 160 }
+      },
+      visitorList: {
+        startPos: [200, 700],
+        yStep: 22,
+        maxRows: 5,
+        columns: {
+          name: { offset: 0, maxWidth: 340 },
+          age: { offset: 410, maxWidth: 60 }
+        }
+      }
+    };
+
+    // ─── CLASSIC RECEIPT CONFIGURATION (1000 x 1250) ─────────────────────────
+    const CLASSIC_RECEIPT_CONFIG = {
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
       fontSize: 25,
       fields: {
@@ -722,6 +799,7 @@
       }
     };
 
+    // ─── GATE AUTHORIZATION CONFIGURATION (1000 x 1250) ──────────────────────
     const AUTH_CONFIG = {
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
       fontSize: 25,
@@ -747,10 +825,12 @@
     };
 
     // 3. State & Asset Preloading
-    let currentDocType = 'receipt';
-    let receiptImg = new Image();
+    let currentDocType = 'new_receipt';
+    let newReceiptImg = new Image();
+    let classicReceiptImg = new Image();
     let authImg = new Image();
-    let receiptLoaded = false;
+    let newReceiptLoaded = false;
+    let classicReceiptLoaded = false;
     let authLoaded = false;
 
     // Visitors Array
@@ -761,10 +841,16 @@
 
     // Initialize images
     function preloadAssets() {
-      receiptImg.src = 'assets/Receipt.png';
-      receiptImg.onload = () => {
-        receiptLoaded = true;
-        renderReceipt();
+      newReceiptImg.src = 'assets/New Receipt.jpeg';
+      newReceiptImg.onload = () => {
+        newReceiptLoaded = true;
+        renderNewReceipt();
+      };
+
+      classicReceiptImg.src = 'assets/Receipt.png';
+      classicReceiptImg.onload = () => {
+        classicReceiptLoaded = true;
+        renderClassicReceipt();
       };
 
       authImg.src = 'assets/authorization.png';
@@ -820,7 +906,38 @@
       };
     }
 
-    // 5. Date Formatting Utility (Month/DD/YYYY)
+    // 5. Number to English Words Helper
+    function numberToWordsPesos(num) {
+      num = parseInt(num, 10);
+      if (isNaN(num) || num <= 0) return 'Zero Pesos Only';
+
+      const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten',
+        'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+      const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+
+      function helper(n) {
+        if (n >= 1000000) {
+          const rem = helper(n % 1000000);
+          return helper(Math.floor(n / 1000000)) + ' Million' + (rem ? ' ' + rem : '');
+        } else if (n >= 1000) {
+          const rem = helper(n % 1000);
+          return helper(Math.floor(n / 1000)) + ' Thousand' + (rem ? ' ' + rem : '');
+        } else if (n >= 100) {
+          const rem = helper(n % 100);
+          return helper(Math.floor(n / 100)) + ' Hundred' + (rem ? ' ' + rem : '');
+        } else if (n >= 20) {
+          const rem = ones[n % 10];
+          return tens[Math.floor(n / 10)] + (rem ? ' ' + rem : '');
+        } else {
+          return ones[n];
+        }
+      }
+
+      const words = helper(num).replace(/\s+/g, ' ').trim();
+      return `${words} Pesos Only`;
+    }
+
+    // 6. Date Formatting Utility (Month/DD/YYYY)
     function formatDate(dateStr) {
       if (!dateStr) return '';
       const parts = dateStr.split('-');
@@ -829,7 +946,7 @@
         const monthIndex = parseInt(parts[1], 10) - 1;
         const day = parts[2].padStart(2, '0');
         const months = ['January', 'February', 'March', 'April', 'May', 'June',
-                        'July', 'August', 'September', 'October', 'November', 'December'];
+          'July', 'August', 'September', 'October', 'November', 'December'];
         if (monthIndex >= 0 && monthIndex < 12) {
           return `${months[monthIndex]}/${day}/${year}`;
         }
@@ -840,45 +957,129 @@
     function getManilaDateFormatted() {
       const now = new Date();
       const months = ['January', 'February', 'March', 'April', 'May', 'June',
-                      'July', 'August', 'September', 'October', 'November', 'December'];
+        'July', 'August', 'September', 'October', 'November', 'December'];
       const month = months[now.getMonth()];
       const day = String(now.getDate()).padStart(2, '0');
       const year = now.getFullYear();
       return `${month}/${day}/${year}`;
     }
 
-    // 6. Autofit Canvas Text Drawing Helper
-    function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false) {
+    // 7. Autofit Canvas Text Drawing Helper
+    function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false, fill = '#000000', bgColor = null, bgPadding = 2) {
       if (!text) return;
       text = String(text).trim();
       let size = fontSize;
-      ctx.font = `${bold ? 'bold ' : ''}${size}px ${RECEIPT_CONFIG.fontFamily}`;
+      ctx.font = `${bold ? 'bold ' : ''}${size}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
 
       if (maxWidth) {
-        while (size > 10) {
+        while (size > 9) {
           const width = ctx.measureText(text).width;
           if (width <= maxWidth) break;
-          size -= 2;
-          ctx.font = `${bold ? 'bold ' : ''}${size}px ${RECEIPT_CONFIG.fontFamily}`;
+          size -= 1;
+          ctx.font = `${bold ? 'bold ' : ''}${size}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
         }
       }
 
-      ctx.fillStyle = '#000000';
+      if (bgColor) {
+        const textWidth = ctx.measureText(text).width;
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(x - bgPadding, y - bgPadding, textWidth + (bgPadding * 2), size + (bgPadding * 2));
+      }
+
+      ctx.fillStyle = fill;
       ctx.textBaseline = 'top';
       ctx.fillText(text, x, y);
     }
 
-    // 7. Render Receipt Canvas
-    function renderReceipt() {
-      const canvas = document.getElementById('receiptCanvas');
-      if (!canvas || !receiptLoaded) return;
+    // 8. Render New Receipt Canvas (assets/New Receipt.jpeg)
+    function renderNewReceipt() {
+      const canvas = document.getElementById('newReceiptCanvas');
+      if (!canvas || !newReceiptLoaded) return;
       const ctx = canvas.getContext('2d');
 
-      canvas.width = receiptImg.naturalWidth || receiptImg.width;
-      canvas.height = receiptImg.naturalHeight || receiptImg.height;
+      canvas.width = newReceiptImg.naturalWidth || newReceiptImg.width;
+      canvas.height = newReceiptImg.naturalHeight || newReceiptImg.height;
 
       // Draw background template
-      ctx.drawImage(receiptImg, 0, 0);
+      ctx.drawImage(newReceiptImg, 0, 0);
+
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      const guest = document.getElementById('inputGuest').value || 'N/A';
+      const dateIssued = document.getElementById('inputDateIssued').value;
+      const amount = parseInt(document.getElementById('inputAmount').value || 0, 10);
+      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+      const balance = Math.max(0, amount - dp);
+      const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'N/A';
+
+      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
+      const paxCustom = document.getElementById('inputPax').value;
+      const paxStr = paxCustom ? paxCustom : `${activeVisitors.length || (guest !== 'N/A' ? 1 : 1)} Pax`;
+
+      const stayStats = calculateStay(checkin, checkout, dp);
+      const nights = stayStats.nights;
+      const qtyStr = nights > 1 ? `${nights} Nights` : `${nights} Night`;
+      const nightlyRate = nights > 0 ? Math.round(amount / nights) : 1800;
+
+      const wordsCustom = document.getElementById('inputAmountWords').value.trim();
+      const wordsStr = wordsCustom ? wordsCustom : numberToWordsPesos(balance > 0 ? balance : amount);
+
+      const cfg = NEW_RECEIPT_CONFIG;
+
+      // Map values
+      const fieldsMap = {
+        guest_name: guest,
+        date_issued: formatDate(dateIssued) || getManilaDateFormatted(),
+        checkin: formatDate(checkin),
+        checkout: formatDate(checkout),
+        pax: paxStr,
+        qty: qtyStr,
+        rate: `PHP ${nightlyRate.toLocaleString()}`,
+        amount: `PHP ${amount.toLocaleString()}`,
+        dp: `PHP ${dp.toLocaleString()}`,
+        security_deposit: securityDeposit,
+        amount_words: wordsStr,
+        balance_total: `${balance.toLocaleString()}`
+      };
+
+      // Draw fields sorted by z_index (lower drawn first, higher drawn on top)
+      const sortedFieldKeys = Object.keys(cfg.fields).sort((a, b) => (cfg.fields[a].z_index || 0) - (cfg.fields[b].z_index || 0));
+      for (const fieldName of sortedFieldKeys) {
+        const fieldCfg = cfg.fields[fieldName];
+        const val = fieldsMap[fieldName];
+        if (!val) continue;
+
+        const fType = fieldCfg.font || 'default';
+        const fSize = cfg.fonts[fType] || cfg.fonts.default;
+        const fBold = (fType === 'bold' || fType === 'large');
+        const fFill = fieldCfg.fill || '#000000';
+        const bgCol = fieldCfg.bg_color || null;
+
+        drawTextAutofit(ctx, val, fieldCfg.pos[0], fieldCfg.pos[1], fSize, fieldCfg.maxWidth, fBold, fFill, bgCol);
+      }
+
+      // Visitors list
+      let list = activeVisitors.length > 0 ? activeVisitors : (guest !== 'N/A' ? [{ name: guest, age: '' }] : []);
+      const vCfg = cfg.visitorList;
+      for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
+        const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
+        drawTextAutofit(ctx, list[i].name, vCfg.startPos[0] + vCfg.columns.name.offset, rowY, cfg.fonts.small, vCfg.columns.name.maxWidth);
+        if (list[i].age) {
+          drawTextAutofit(ctx, list[i].age, vCfg.startPos[0] + vCfg.columns.age.offset, rowY, cfg.fonts.small, vCfg.columns.age.maxWidth);
+        }
+      }
+    }
+
+    // 9. Render Classic Receipt Canvas (assets/Receipt.png)
+    function renderClassicReceipt() {
+      const canvas = document.getElementById('classicReceiptCanvas');
+      if (!canvas || !classicReceiptLoaded) return;
+      const ctx = canvas.getContext('2d');
+
+      canvas.width = classicReceiptImg.naturalWidth || classicReceiptImg.width;
+      canvas.height = classicReceiptImg.naturalHeight || classicReceiptImg.height;
+
+      ctx.drawImage(classicReceiptImg, 0, 0);
 
       const checkin = document.getElementById('inputCheckin').value;
       const checkout = document.getElementById('inputCheckout').value;
@@ -890,13 +1091,10 @@
       const balance = Math.max(0, amount - dp);
 
       const vehicleCombined = vehicleModel ? (vehiclePlate && vehiclePlate !== 'N/A' ? `${vehicleModel} - ${vehiclePlate}` : vehicleModel) : 'N/A';
-
-      // Active visitor count
       const activeVisitors = visitors.filter(v => v.name.trim() !== '');
       const totalGuestsStr = String(activeVisitors.length || (guest ? '1' : ''));
 
-      // Draw Fields
-      const cfg = RECEIPT_CONFIG;
+      const cfg = CLASSIC_RECEIPT_CONFIG;
       drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, totalGuestsStr, cfg.fields.total_guests.pos[0], cfg.fields.total_guests.pos[1], cfg.fontSize);
@@ -905,7 +1103,6 @@
       drawTextAutofit(ctx, `PHP ${dp.toLocaleString()}`, cfg.fields.dp.pos[0], cfg.fields.dp.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, `PHP ${balance.toLocaleString()}`, cfg.fields.balance.pos[0], cfg.fields.balance.pos[1], cfg.fontSize);
 
-      // Draw Visitors Table
       let list = activeVisitors.length > 0 ? activeVisitors : (guest ? [{ name: guest, age: '', id: 'N/A' }] : []);
       const vCfg = cfg.visitorList;
       for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
@@ -917,7 +1114,7 @@
       }
     }
 
-    // 8. Render Authorization Canvas
+    // 10. Render Authorization Canvas (assets/authorization.png)
     function renderAuth() {
       const canvas = document.getElementById('authCanvas');
       if (!canvas || !authLoaded) return;
@@ -926,7 +1123,6 @@
       canvas.width = authImg.naturalWidth || authImg.width;
       canvas.height = authImg.naturalHeight || authImg.height;
 
-      // Draw background template
       ctx.drawImage(authImg, 0, 0);
 
       const checkin = document.getElementById('inputCheckin').value;
@@ -950,7 +1146,6 @@
       drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
 
-      // Extra visitors (exclude primary guest)
       let extraVisitors = [];
       if (activeVisitors.length > 0) {
         if (activeVisitors.length > 1 && activeVisitors[0].name.toLowerCase() === mainGuest.toLowerCase()) {
@@ -974,34 +1169,45 @@
       }
     }
 
-    // 9. Re-render both canvases
+    // 11. Re-render all canvases
     function updatePreviews() {
-      renderReceipt();
+      renderNewReceipt();
+      renderClassicReceipt();
       renderAuth();
     }
 
-    // 10. Document Switcher (Receipt vs Auth)
+    // 12. Document Switcher
     function setDocType(type) {
       currentDocType = type;
-      const btnReceipt = document.getElementById('btnViewReceipt');
+      const btnNew = document.getElementById('btnViewNewReceipt');
+      const btnClassic = document.getElementById('btnViewClassicReceipt');
       const btnAuth = document.getElementById('btnViewAuth');
-      const receiptCanvas = document.getElementById('receiptCanvas');
-      const authCanvas = document.getElementById('authCanvas');
 
-      if (type === 'receipt') {
-        btnReceipt.classList.add('active');
-        btnAuth.classList.remove('active');
-        receiptCanvas.className = 'canvas-active';
-        authCanvas.className = 'canvas-hidden';
+      const canvasNew = document.getElementById('newReceiptCanvas');
+      const canvasClassic = document.getElementById('classicReceiptCanvas');
+      const canvasAuth = document.getElementById('authCanvas');
+
+      btnNew.classList.remove('active');
+      btnClassic.classList.remove('active');
+      btnAuth.classList.remove('active');
+
+      canvasNew.className = 'canvas-hidden';
+      canvasClassic.className = 'canvas-hidden';
+      canvasAuth.className = 'canvas-hidden';
+
+      if (type === 'new_receipt') {
+        btnNew.classList.add('active');
+        canvasNew.className = 'canvas-active';
+      } else if (type === 'classic_receipt') {
+        btnClassic.classList.add('active');
+        canvasClassic.className = 'canvas-active';
       } else {
         btnAuth.classList.add('active');
-        btnReceipt.classList.remove('active');
-        authCanvas.className = 'canvas-active';
-        receiptCanvas.className = 'canvas-hidden';
+        canvasAuth.className = 'canvas-active';
       }
     }
 
-    // 11. Visitor Table UI Manager
+    // 13. Visitor Table UI Manager
     function renderVisitorRows() {
       const container = document.getElementById('visitorsList');
       container.innerHTML = '';
@@ -1040,7 +1246,7 @@
       updatePreviews();
     }
 
-    // 12. Smart Chat Text Parsing Engine
+    // 14. Smart Chat Text Parsing Engine
     function parseChatText() {
       const rawText = document.getElementById('chatInput').value;
       if (!rawText.trim()) return;
@@ -1170,7 +1376,7 @@
       return str.toLowerCase().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
     }
 
-    // 13. Financial Banner Updating
+    // 15. Financial Banner Updating
     function updateFinancialBanner() {
       const checkin = document.getElementById('inputCheckin').value;
       const checkout = document.getElementById('inputCheckout').value;
@@ -1185,6 +1391,12 @@
       document.getElementById('statTotal').textContent = `₱${finalTotal.toLocaleString()}`;
       document.getElementById('statDp').textContent = `₱${dp.toLocaleString()}`;
       document.getElementById('statBalance').textContent = `₱${finalBalance.toLocaleString()}`;
+
+      // Update words preview if not customized
+      const wordsInput = document.getElementById('inputAmountWords');
+      if (!wordsInput.value.trim() || wordsInput.dataset.autogen === '1') {
+        wordsInput.placeholder = numberToWordsPesos(finalBalance > 0 ? finalBalance : finalTotal);
+      }
     }
 
     function onDateChange() {
@@ -1204,13 +1416,14 @@
     }
 
     function onFormChange() {
+      updateFinancialBanner();
       updatePreviews();
     }
 
-    // 14. Sample Text & Form Reset
+    // 16. Sample Text & Form Reset
     function loadSampleText() {
-      document.getElementById('chatInput').value = 
-`Guest: Juan Dela Cruz (30) Driver License
+      document.getElementById('chatInput').value =
+        `Guest: Juan Dela Cruz (30) Driver License
 Dates: 2026-05-10 to 2026-05-12
 Vehicle: Toyota Innova - XYZ 9876
 DP: 1000
@@ -1221,12 +1434,16 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     function clearForm() {
       document.getElementById('chatInput').value = '';
       document.getElementById('inputGuest').value = '';
+      document.getElementById('inputDateIssued').value = '';
+      document.getElementById('inputPax').value = '';
       document.getElementById('inputCheckin').value = '';
       document.getElementById('inputCheckout').value = '';
       document.getElementById('inputVehicleModel').value = '';
       document.getElementById('inputVehiclePlate').value = '';
       document.getElementById('inputAmount').value = '1500';
       document.getElementById('inputDp').value = '0';
+      document.getElementById('inputSecurityDeposit').value = 'N/A';
+      document.getElementById('inputAmountWords').value = '';
       visitors = [{ name: '', age: '', id: '' }, { name: '', age: '', id: '' }];
       renderVisitorRows();
       updateFinancialBanner();
@@ -1234,9 +1451,17 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       showToast('🔄 Form reset');
     }
 
-    // 15. Export & Action Handlers
+    // 17. Export & Action Handlers
     function getActiveCanvas() {
-      return currentDocType === 'receipt' ? document.getElementById('receiptCanvas') : document.getElementById('authCanvas');
+      if (currentDocType === 'new_receipt') return document.getElementById('newReceiptCanvas');
+      if (currentDocType === 'classic_receipt') return document.getElementById('classicReceiptCanvas');
+      return document.getElementById('authCanvas');
+    }
+
+    function getDocTypeName() {
+      if (currentDocType === 'new_receipt') return 'New_Receipt';
+      if (currentDocType === 'classic_receipt') return 'Classic_Receipt';
+      return 'Gate_Authorization';
     }
 
     function copyImageToClipboard() {
@@ -1246,7 +1471,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
         if (navigator.clipboard && navigator.clipboard.write) {
           const item = new ClipboardItem({ 'image/png': blob });
           navigator.clipboard.write([item]).then(() => {
-            showToast(`📋 ${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'} copied to clipboard!`);
+            showToast(`📋 ${getDocTypeName().replace('_', ' ')} copied to clipboard!`);
           }).catch((err) => {
             showToast('⚠️ Direct clipboard write restricted; downloading instead.');
             downloadImage();
@@ -1260,7 +1485,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     function downloadImage() {
       const canvas = getActiveCanvas();
       const guestName = (document.getElementById('inputGuest').value || 'Guest').replace(/\s+/g, '_');
-      const filename = `${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}_${guestName}.png`;
+      const filename = `${getDocTypeName()}_${guestName}.png`;
 
       const link = document.createElement('a');
       link.download = filename;
@@ -1272,7 +1497,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     function shareImage() {
       const canvas = getActiveCanvas();
       const guestName = (document.getElementById('inputGuest').value || 'Guest').replace(/\s+/g, '_');
-      const filename = `${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}_${guestName}.png`;
+      const filename = `${getDocTypeName()}_${guestName}.png`;
 
       canvas.toBlob((blob) => {
         if (!blob) return;
@@ -1281,8 +1506,8 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           navigator.share({
             files: [file],
-            title: `CK Transient Inn ${currentDocType === 'receipt' ? 'Receipt' : 'Authorization'}`,
-            text: `Here is the ${currentDocType === 'receipt' ? 'Receipt' : 'Gate Authorization Form'} for ${guestName}.`
+            title: `CK Transient Inn ${getDocTypeName().replace('_', ' ')}`,
+            text: `Here is the ${getDocTypeName().replace('_', ' ')} for ${guestName}.`
           }).then(() => {
             showToast('📤 Shared successfully!');
           }).catch((err) => {
@@ -1294,7 +1519,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       }, 'image/png');
     }
 
-    // 16. Mobile View Switcher
+    // 18. Mobile View Switcher
     function switchMobileView(view) {
       const panel = document.getElementById('panelSection');
       const preview = document.getElementById('previewSection');
@@ -1315,7 +1540,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       }
     }
 
-    // 17. Toast Notification
+    // 19. Toast Notification
     function showToast(message) {
       const toast = document.getElementById('toast');
       document.getElementById('toastMessage').textContent = message;
@@ -1325,29 +1550,32 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       }, 2500);
     }
 
-    // 18. Service Worker Registration
+    // 20. Service Worker Registration
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
+        navigator.serviceWorker.register('sw.js').catch(() => { });
       });
     }
 
-    // 19. Bootstrap
+    // 21. Bootstrap
     window.addEventListener('DOMContentLoaded', () => {
       preloadAssets();
       renderVisitorRows();
-      updateFinancialBanner();
-      
-      // Default to today and tomorrow
+
       const today = new Date();
       const tomorrow = new Date();
       tomorrow.setDate(today.getDate() + 2);
-      
+
       const pad = n => String(n).padStart(2, '0');
-      document.getElementById('inputCheckin').value = `${today.getFullYear()}-${pad(today.getMonth()+1)}-${pad(today.getDate())}`;
-      document.getElementById('inputCheckout').value = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth()+1)}-${pad(tomorrow.getDate())}`;
+      const todayStr = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`;
+      const tomorrowStr = `${tomorrow.getFullYear()}-${pad(tomorrow.getMonth() + 1)}-${pad(tomorrow.getDate())}`;
+
+      document.getElementById('inputDateIssued').value = todayStr;
+      document.getElementById('inputCheckin').value = todayStr;
+      document.getElementById('inputCheckout').value = tomorrowStr;
       onDateChange();
     });
   </script>
 </body>
+
 </html>

@@ -27,7 +27,7 @@ class TestLocalGenerator(unittest.TestCase):
     def test_index_page(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn(b"CK Transient Inn Image Generator", response.data)
+        self.assertIn(b"CK Transient Inn", response.data)
 
     def test_parse_endpoint(self):
         payload = {
