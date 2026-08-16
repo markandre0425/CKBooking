@@ -535,6 +535,78 @@
       opacity: 1;
     }
 
+    /* iOS Install Modal */
+    .ios-install-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .ios-install-modal.show {
+      display: flex;
+    }
+
+    .ios-install-card {
+      background: #131b2e;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--shadow-glow);
+      animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes modalSlideUp {
+      from { transform: translateY(30px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .ios-install-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 12px;
+    }
+
+    .ios-install-step {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      background: var(--bg-input);
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      color: #0c121e;
+      font-weight: 800;
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
     /* Mobile Bottom Action Bar */
     .mobile-bottom-bar {
       display: none;
@@ -893,6 +965,37 @@
   <div class="toast" id="toast">
     <span id="toastIcon">✅</span>
     <span id="toastMessage">Image copied to clipboard!</span>
+  </div>
+
+  <!-- iOS Install Instructions Modal -->
+  <div class="ios-install-modal" id="iosInstallModal" onclick="if(event.target===this) hideIosInstallModal()">
+    <div class="ios-install-card">
+      <div class="ios-install-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <img src="assets/Logo/Icons/CK2%20(1)%20Background%20Removed.png" alt="CK Logo" style="width: 32px; height: 32px; border-radius: 8px;">
+          <strong style="color: #fff; font-size: 1rem;">Install CK Generator</strong>
+        </div>
+        <button class="btn-icon" onclick="hideIosInstallModal()" style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 12px 0 16px 0; line-height: 1.5;">
+        Install this app on your iPhone home screen for full-screen view and offline access:
+      </p>
+      <div class="ios-install-step">
+        <span class="step-num">1</span>
+        <span>Tap the Safari <strong>Share button</strong> <span style="font-size: 1.1rem;">⬆️</span> at the bottom of your screen</span>
+      </div>
+      <div class="ios-install-step">
+        <span class="step-num">2</span>
+        <span>Scroll down and tap <strong>"Add to Home Screen"</strong> <span style="font-size: 1.1rem;">➕</span></span>
+      </div>
+      <div class="ios-install-step">
+        <span class="step-num">3</span>
+        <span>Tap <strong>"Add"</strong> in the top-right corner</span>
+      </div>
+      <button class="btn-primary" style="width: 100%; margin-top: 18px; justify-content: center; padding: 12px;" onclick="hideIosInstallModal()">
+        Got it!
+      </button>
+    </div>
   </div>
 
   <script>
@@ -1879,6 +1982,16 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       if (installBtn) installBtn.style.display = 'inline-flex';
     });
 
+    function showIosInstallModal() {
+      const modal = document.getElementById('iosInstallModal');
+      if (modal) modal.classList.add('show');
+    }
+
+    function hideIosInstallModal() {
+      const modal = document.getElementById('iosInstallModal');
+      if (modal) modal.classList.remove('show');
+    }
+
     function installPwa() {
       if (deferredPrompt) {
         deferredPrompt.prompt();
@@ -1891,7 +2004,22 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
           if (installBtn) installBtn.style.display = 'none';
         });
       } else {
-        showToast('📱 On iOS Safari: Tap Share ➔ Add to Home Screen');
+        // Show iOS step-by-step install guide modal
+        showIosInstallModal();
+      }
+    }
+
+    function checkPwaInstallState() {
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      const installBtn = document.getElementById('btnInstallPwa');
+      if (installBtn) {
+        if (!isStandalone) {
+          installBtn.style.display = 'inline-flex';
+        } else {
+          installBtn.style.display = 'none';
+        }
       }
     }
 
@@ -1908,6 +2036,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       preloadAssets();
       renderVisitorRows();
       applyDatePreset('today_1n');
+      checkPwaInstallState();
     });
   </script>
 </body>
