@@ -568,8 +568,15 @@
     }
 
     @keyframes modalSlideUp {
-      from { transform: translateY(30px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
+      from {
+        transform: translateY(30px);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
     }
 
     .ios-install-header {
@@ -675,7 +682,8 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
       user-select: auto;
       -webkit-user-select: auto;
-      -webkit-touch-callout: default !important; /* Enables native iOS long-press menu */
+      -webkit-touch-callout: default !important;
+      /* Enables native iOS long-press menu */
       cursor: pointer;
     }
 
@@ -718,8 +726,11 @@
         font-size: 16px !important;
       }
 
-      button, .segment-btn, .tab-btn {
-        min-height: 44px; /* Apple Human Interface Guideline minimum touch target */
+      button,
+      .segment-btn,
+      .tab-btn {
+        min-height: 44px;
+        /* Apple Human Interface Guideline minimum touch target */
       }
 
       header {
@@ -735,7 +746,8 @@
       }
 
       .brand-text p {
-        display: none; /* Hide subtitle on mobile for clean header */
+        display: none;
+        /* Hide subtitle on mobile for clean header */
       }
 
       .mobile-nav-tabs {
@@ -759,7 +771,8 @@
       }
 
       .preview-header .preview-actions {
-        display: none; /* Replaced by sticky mobile-bottom-bar on mobile */
+        display: none;
+        /* Replaced by sticky mobile-bottom-bar on mobile */
       }
 
       .preview-header .segmented-control {
@@ -821,7 +834,9 @@
       </div>
     </div>
     <div class="header-badges">
-      <button class="btn-secondary" id="btnInstallPwa" style="display: none; padding: 5px 12px; font-size: 0.75rem; border-color: var(--accent-primary); color: var(--accent-primary);" onclick="installPwa()">
+      <button class="btn-secondary" id="btnInstallPwa"
+        style="display: none; padding: 5px 12px; font-size: 0.75rem; border-color: var(--accent-primary); color: var(--accent-primary);"
+        onclick="installPwa()">
         📲 Install App
       </button>
       <div class="badge" id="statusBadge">
@@ -918,22 +933,27 @@
 
           <div class="form-group">
             <label>Date Issued</label>
-            <input type="date" id="inputDateIssued" onclick="if(this.showPicker) this.showPicker()" onchange="onFormChange()">
+            <input type="date" id="inputDateIssued" onclick="if(this.showPicker) this.showPicker()"
+              onchange="onFormChange()">
           </div>
 
           <div class="form-group">
             <label>No. of Pax (Auto)</label>
-            <input type="text" id="inputPax" readonly value="1 Pax" style="background: rgba(20, 184, 166, 0.08); color: #5eead4; cursor: default; border-color: rgba(20, 184, 166, 0.25);" title="Auto-calculated from Primary Guest + Companions">
+            <input type="text" id="inputPax" readonly value="1 Pax"
+              style="background: rgba(20, 184, 166, 0.08); color: #5eead4; cursor: default; border-color: rgba(20, 184, 166, 0.25);"
+              title="Auto-calculated from Primary Guest + Companions">
           </div>
 
           <div class="form-group">
             <label>Check-in Date</label>
-            <input type="date" id="inputCheckin" onclick="if(this.showPicker) this.showPicker()" onchange="onDateChange()">
+            <input type="date" id="inputCheckin" onclick="if(this.showPicker) this.showPicker()"
+              onchange="onDateChange()">
           </div>
 
           <div class="form-group">
             <label>Check-out Date</label>
-            <input type="date" id="inputCheckout" onclick="if(this.showPicker) this.showPicker()" onchange="onDateChange()">
+            <input type="date" id="inputCheckout" onclick="if(this.showPicker) this.showPicker()"
+              onchange="onDateChange()">
           </div>
 
           <div class="form-group">
@@ -1020,9 +1040,11 @@
 
       <div class="preview-canvas-container">
         <!-- Render Canvas for New Receipt (768x1024) -->
-        <canvas id="newReceiptCanvas" class="canvas-active" onclick="showImageViewerModal()" title="Tap to view full-size / Tap & hold to save"></canvas>
+        <canvas id="newReceiptCanvas" class="canvas-active" onclick="showImageViewerModal()"
+          title="Tap to view full-size / Tap & hold to save"></canvas>
         <!-- Render Canvas for Authorization (1000x1250) -->
-        <canvas id="authCanvas" class="canvas-hidden" onclick="showImageViewerModal()" title="Tap to view full-size / Tap & hold to save"></canvas>
+        <canvas id="authCanvas" class="canvas-hidden" onclick="showImageViewerModal()"
+          title="Tap to view full-size / Tap & hold to save"></canvas>
         <!-- Classic Receipt Canvas (Temporarily commented out)
         <canvas id="classicReceiptCanvas" class="canvas-hidden"></canvas>
         -->
@@ -1042,7 +1064,8 @@
     <button class="btn-secondary" onclick="downloadImage()" title="Save Image">
       💾 Save
     </button>
-    <button class="btn-secondary" id="mobileToggleViewBtn" onclick="toggleMobileView()" title="Toggle Form / Preview" style="max-width: 48px; padding: 10px 0;">
+    <button class="btn-secondary" id="mobileToggleViewBtn" onclick="toggleMobileView()" title="Toggle Form / Preview"
+      style="max-width: 48px; padding: 10px 0;">
       🖼️
     </button>
   </div>
@@ -1057,7 +1080,8 @@
     <div class="ios-install-card">
       <div class="ios-install-header">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <img src="assets/Logo/Icons/CK2%20(1)%20Background%20Removed.png" alt="CK Logo" style="width: 32px; height: 32px; border-radius: 8px;">
+          <img src="assets/Logo/Icons/CK2%20(1)%20Background%20Removed.png" alt="CK Logo"
+            style="width: 32px; height: 32px; border-radius: 8px;">
           <strong style="color: #fff; font-size: 1rem;">Install CK Generator</strong>
         </div>
         <button class="btn-icon" onclick="hideIosInstallModal()" style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
@@ -1067,7 +1091,8 @@
       </p>
       <div class="ios-install-step">
         <span class="step-num">1</span>
-        <span>Tap the Safari <strong>Share button</strong> <span style="font-size: 1.1rem;">⬆️</span> at the bottom of your screen</span>
+        <span>Tap the Safari <strong>Share button</strong> <span style="font-size: 1.1rem;">⬆️</span> at the bottom of
+          your screen</span>
       </div>
       <div class="ios-install-step">
         <span class="step-num">2</span>
@@ -1077,7 +1102,8 @@
         <span class="step-num">3</span>
         <span>Tap <strong>"Add"</strong> in the top-right corner</span>
       </div>
-      <button class="btn-primary" style="width: 100%; margin-top: 18px; justify-content: center; padding: 12px;" onclick="hideIosInstallModal()">
+      <button class="btn-primary" style="width: 100%; margin-top: 18px; justify-content: center; padding: 12px;"
+        onclick="hideIosInstallModal()">
         Got it!
       </button>
     </div>
@@ -1091,7 +1117,8 @@
           <span style="font-size: 1.1rem;">🖼️</span>
           <strong id="imageViewerTitle" style="color: #fff; font-size: 0.95rem;">Receipt Preview</strong>
         </div>
-        <button class="btn-icon" onclick="hideImageViewerModal()" style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
+        <button class="btn-icon" onclick="hideImageViewerModal()"
+          style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
       </div>
 
       <div class="image-viewer-instruction">
@@ -1481,6 +1508,7 @@
       }
 
       // Visitors list
+      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
       let list = activeVisitors.length > 0 ? activeVisitors : (guest !== 'N/A' ? [{ name: guest, age: '' }] : []);
       const vCfg = cfg.visitorList;
       for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
