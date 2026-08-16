@@ -63,27 +63,28 @@ NEW_RECEIPT_CONFIG = {
     }
 }
 
-RECEIPT_CONFIG = {
-    "fonts": {"default": 25, "header": 30},
-    "fields": {
-        "checkin": {"pos": (200, 327), "type": "date"},
-        "checkout": {"pos": (200, 370), "type": "date"},
-        "total_guests": {"pos": (200, 415), "type": "text"},
-        "vehicle": {"pos": (200, 458), "type": "text"},
-        "amount": {"pos": (610, 863), "type": "currency"},
-        "dp": {"pos": (610, 1008), "type": "currency"},
-        "balance": {"pos": (610, 1118), "type": "currency"},
-    },
-    "visitor_list": {
-        "start_pos": (80, 623),
-        "y_step": 30,
-        "max_rows": 5,
-        "columns": {
-            "name": {"offset": 0, "max_width": 500},
-            "age": {"offset": 535, "max_width": 60}
-        }
-    }
-}
+# ── CLASSIC RECEIPT CONFIGURATION (Temporarily commented out) ───────────────
+# RECEIPT_CONFIG = {
+#     "fonts": {"default": 25, "header": 30},
+#     "fields": {
+#         "checkin": {"pos": (200, 327), "type": "date"},
+#         "checkout": {"pos": (200, 370), "type": "date"},
+#         "total_guests": {"pos": (200, 415), "type": "text"},
+#         "vehicle": {"pos": (200, 458), "type": "text"},
+#         "amount": {"pos": (610, 863), "type": "currency"},
+#         "dp": {"pos": (610, 1008), "type": "currency"},
+#         "balance": {"pos": (610, 1118), "type": "currency"},
+#     },
+#     "visitor_list": {
+#         "start_pos": (80, 623),
+#         "y_step": 30,
+#         "max_rows": 5,
+#         "columns": {
+#             "name": {"offset": 0, "max_width": 500},
+#             "age": {"offset": 535, "max_width": 60}
+#         }
+#     }
+# }
 
 def number_to_words_pesos(num: int) -> str:
     """Converts a number into English words with Pesos suffix."""
@@ -583,58 +584,55 @@ def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
     return img
 
 def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
-    """Generates Receipt image, automatically using New Receipt.jpeg if available."""
-    template_pref = data.get("template", "new")
-    if template_pref != "classic" and get_template_path(NEW_RECEIPT_CONFIG["template"]):
-        return generate_new_receipt_image(data)
+    """Generates Receipt image using the primary New Receipt.jpeg template."""
+    return generate_new_receipt_image(data)
 
-    tmpl_path = get_template_path("Receipt.png")
-    if not tmpl_path:
-        raise FileNotFoundError("Could not find Receipt.png template in assets directory.")
-        
-    img = Image.open(tmpl_path).convert("RGBA")
-    draw = ImageDraw.Draw(img)
-    cfg = RECEIPT_CONFIG
-    
-    # 1. Fill fields
-    fields_map = {
-        "checkin": format_date(data.get("checkin", "")),
-        "checkout": format_date(data.get("checkout", "")),
-        "total_guests": str(data.get("total_guests", "")),
-        "vehicle": str(data.get("vehicle", "N/A")),
-        "amount": f"PHP {int(data.get('amount', 0)):,}",
-        "dp": f"PHP {int(data.get('dp', 0)):,}",
-        "balance": f"PHP {int(data.get('balance', max(0, int(data.get('amount', 0)) - int(data.get('dp', 0))))):,}"
-    }
-    
-    for field_name, field_cfg in cfg["fields"].items():
-        field_value = fields_map.get(field_name, "N/A")
-        draw_text_autofit(
-            draw, field_cfg["pos"], field_value,
-            fill="black", font_size=cfg["fonts"]["default"],
-            max_width=field_cfg.get("max_width")
-        )
-        
-    # 2. Fill visitor list (up to 5 rows)
-    v_cfg = cfg["visitor_list"]
-    visitors = data.get("visitors", [])
-    
-    if not visitors and data.get("guest"):
-        visitors = [{"name": data.get("guest"), "age": "", "id": "N/A"}]
-        
-    for i, visitor in enumerate(visitors[:v_cfg["max_rows"]]):
-        row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
-        v_name = visitor.get("name", "")
-        v_age = str(visitor.get("age", ""))
-        
-        name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
-        draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["default"], v_cfg["columns"]["name"]["max_width"])
-        
-        if v_age:
-            age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
-            draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["default"], v_cfg["columns"]["age"]["max_width"])
-            
-    return img
+# ── CLASSIC RECEIPT RENDERER (Temporarily commented out) ────────────────────
+# def generate_classic_receipt_image(data: Dict[str, Any]) -> Image.Image:
+#     tmpl_path = get_template_path("Receipt.png")
+#     if not tmpl_path:
+#         raise FileNotFoundError("Could not find Receipt.png template in assets directory.")
+#         
+#     img = Image.open(tmpl_path).convert("RGBA")
+#     draw = ImageDraw.Draw(img)
+#     cfg = RECEIPT_CONFIG
+#     
+#     fields_map = {
+#         "checkin": format_date(data.get("checkin", "")),
+#         "checkout": format_date(data.get("checkout", "")),
+#         "total_guests": str(data.get("total_guests", "")),
+#         "vehicle": str(data.get("vehicle", "N/A")),
+#         "amount": f"PHP {int(data.get('amount', 0)):,}",
+#         "dp": f"PHP {int(data.get('dp', 0)):,}",
+#         "balance": f"PHP {int(data.get('balance', max(0, int(data.get('amount', 0)) - int(data.get('dp', 0))))):,}"
+#     }
+#     
+#     for field_name, field_cfg in cfg["fields"].items():
+#         field_value = fields_map.get(field_name, "N/A")
+#         draw_text_autofit(
+#             draw, field_cfg["pos"], field_value,
+#             fill="black", font_size=cfg["fonts"]["default"],
+#             max_width=field_cfg.get("max_width")
+#         )
+#         
+#     v_cfg = cfg["visitor_list"]
+#     visitors = data.get("visitors", [])
+#     if not visitors and data.get("guest"):
+#         visitors = [{"name": data.get("guest"), "age": "", "id": "N/A"}]
+#         
+#     for i, visitor in enumerate(visitors[:v_cfg["max_rows"]]):
+#         row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
+#         v_name = visitor.get("name", "")
+#         v_age = str(visitor.get("age", ""))
+#         
+#         name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
+#         draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["default"], v_cfg["columns"]["name"]["max_width"])
+#         
+#         if v_age:
+#             age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
+#             draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["default"], v_cfg["columns"]["age"]["max_width"])
+#             
+#     return img
 
 def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the Authorization image using the standard template."""

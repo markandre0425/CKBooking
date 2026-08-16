@@ -1,13 +1,14 @@
 // Service Worker for CK Transient Inn Offline Generator PWA
-const CACHE_NAME = 'ck-generator-v2';
+const CACHE_NAME = 'ck-generator-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './assets/New Receipt.jpeg',
-  './assets/Receipt.png',
   './assets/authorization.png',
-  './assets/payment_qr.jpeg'
+  './assets/payment_qr.jpeg',
+  './assets/Logo/CurrentLogo.png',
+  './assets/Logo/Icons/CK2 (1) Background Removed.png'
 ];
 
 self.addEventListener('install', (event) => {
