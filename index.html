@@ -533,14 +533,55 @@
       opacity: 1;
     }
 
+    /* Mobile Bottom Action Bar */
+    .mobile-bottom-bar {
+      display: none;
+    }
+
     /* Responsive Queries */
     @media (max-width: 1024px) {
+      body {
+        padding-bottom: calc(70px + env(safe-area-inset-bottom, 12px));
+      }
+
       main {
         grid-template-columns: 1fr;
+        padding: 12px 14px;
+        gap: 16px;
+      }
+
+      /* Fix iOS Safari auto-zoom on input focus */
+      input[type="text"],
+      input[type="date"],
+      input[type="number"],
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+
+      button, .segment-btn, .tab-btn {
+        min-height: 44px; /* Apple Human Interface Guideline minimum touch target */
+      }
+
+      header {
+        padding: 10px 14px;
+      }
+
+      .brand-logo-img {
+        height: 34px;
+      }
+
+      .brand-text h1 {
+        font-size: 0.95rem;
+      }
+
+      .brand-text p {
+        display: none; /* Hide subtitle on mobile for clean header */
       }
 
       .mobile-nav-tabs {
         display: flex;
+        padding: 8px 14px;
       }
 
       .mobile-hide {
@@ -548,8 +589,63 @@
       }
 
       .preview-canvas-container {
-        min-height: 400px;
-        padding: 12px;
+        min-height: 380px;
+        padding: 12px 8px;
+      }
+
+      .preview-header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 12px;
+      }
+
+      .preview-header .preview-actions {
+        display: none; /* Replaced by sticky mobile-bottom-bar on mobile */
+      }
+
+      .preview-header .segmented-control {
+        width: 100%;
+      }
+
+      .preview-header .segmented-control .segment-btn {
+        flex: 1;
+        justify-content: center;
+      }
+
+      .toast {
+        bottom: calc(75px + env(safe-area-inset-bottom, 12px));
+        right: 14px;
+        left: 14px;
+        justify-content: center;
+      }
+
+      .mobile-bottom-bar {
+        display: flex;
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: rgba(12, 18, 30, 0.92);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border-color);
+        padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 10px));
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        z-index: 80;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.6);
+      }
+
+      .mobile-bottom-bar button {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 0.82rem;
+        padding: 10px 8px;
+        white-space: nowrap;
       }
     }
   </style>
@@ -566,6 +662,9 @@
       </div>
     </div>
     <div class="header-badges">
+      <button class="btn-secondary" id="btnInstallPwa" style="display: none; padding: 5px 12px; font-size: 0.75rem; border-color: var(--accent-primary); color: var(--accent-primary);" onclick="installPwa()">
+        📲 Install App
+      </button>
       <div class="badge" id="statusBadge">
         <span class="badge-dot"></span>
         <span id="statusText">Client Ready</span>
@@ -772,6 +871,22 @@
 
     </div>
   </main>
+
+  <!-- Mobile Sticky Bottom Action Bar -->
+  <div class="mobile-bottom-bar" id="mobileBottomBar">
+    <button class="btn-primary" onclick="copyImageToClipboard()" title="Copy PNG to Clipboard">
+      📋 Copy
+    </button>
+    <button class="btn-secondary" onclick="shareImage()" title="Share to Messenger/Viber">
+      📤 Share
+    </button>
+    <button class="btn-secondary" onclick="downloadImage()" title="Save Image">
+      💾 Save
+    </button>
+    <button class="btn-secondary" id="mobileToggleViewBtn" onclick="toggleMobileView()" title="Toggle Form / Preview" style="max-width: 48px; padding: 10px 0;">
+      🖼️
+    </button>
+  </div>
 
   <div class="toast" id="toast">
     <span id="toastIcon">✅</span>
@@ -1408,6 +1523,11 @@
       updateFinancialBanner();
       updatePreviews();
       showToast('✨ Text parsed and form auto-filled!');
+
+      // On mobile devices, auto-switch to preview to instantly view the generated receipt
+      if (window.innerWidth <= 1024) {
+        setTimeout(() => switchMobileView('preview'), 250);
+      }
     }
 
     function parseSingleVisitorString(str) {
@@ -1658,23 +1778,44 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     }
 
     // 18. Mobile View Switcher
+    let currentMobileView = 'form';
     function switchMobileView(view) {
+      currentMobileView = view;
       const panel = document.getElementById('panelSection');
       const preview = document.getElementById('previewSection');
       const btnForm = document.getElementById('tabFormBtn');
       const btnPreview = document.getElementById('tabPreviewBtn');
+      const toggleBtn = document.getElementById('mobileToggleViewBtn');
 
       if (view === 'form') {
         panel.classList.remove('mobile-hide');
         preview.classList.add('mobile-hide');
-        btnForm.classList.add('active');
-        btnPreview.classList.remove('active');
+        if (btnForm) btnForm.classList.add('active');
+        if (btnPreview) btnPreview.classList.remove('active');
+        if (toggleBtn) {
+          toggleBtn.textContent = '🖼️';
+          toggleBtn.title = 'Switch to Live Preview';
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
         panel.classList.add('mobile-hide');
         preview.classList.remove('mobile-hide');
-        btnPreview.classList.add('active');
-        btnForm.classList.remove('active');
+        if (btnPreview) btnPreview.classList.add('active');
+        if (btnForm) btnForm.classList.remove('active');
+        if (toggleBtn) {
+          toggleBtn.textContent = '📝';
+          toggleBtn.title = 'Switch to Form Input';
+        }
         updatePreviews();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+
+    function toggleMobileView() {
+      if (currentMobileView === 'form') {
+        switchMobileView('preview');
+      } else {
+        switchMobileView('form');
       }
     }
 
@@ -1688,7 +1829,31 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       }, 2500);
     }
 
-    // 20. Service Worker Registration
+    // 20. PWA Install & Service Worker
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      const installBtn = document.getElementById('btnInstallPwa');
+      if (installBtn) installBtn.style.display = 'inline-flex';
+    });
+
+    function installPwa() {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult.outcome === 'accepted') {
+            showToast('📱 CK Generator installed to home screen!');
+          }
+          deferredPrompt = null;
+          const installBtn = document.getElementById('btnInstallPwa');
+          if (installBtn) installBtn.style.display = 'none';
+        });
+      } else {
+        showToast('📱 On iOS Safari: Tap Share ➔ Add to Home Screen');
+      }
+    }
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').catch(() => { });
