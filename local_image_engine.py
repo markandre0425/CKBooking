@@ -170,37 +170,39 @@ def get_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
 
 # ── DATE FORMATTING ─────────────────────────────────────────────────────────
 def format_date(date_str: str) -> str:
-    """Formats date to Month/DD/YYYY to match CK Transient template standard."""
+    """Formats date to Month Day, Year (e.g. May 10, 2026) to match CK Transient template standard."""
     if not date_str:
         return ""
     date_str = str(date_str).strip()
     
-    patterns = [
-        ("%Y-%m-%d", "%B/%d/%Y"),
-        ("%Y/%m/%d", "%B/%d/%Y"),
-        ("%m/%d/%Y", "%B/%d/%Y"),
-        ("%d/%m/%Y", "%B/%d/%Y"),
-        ("%B %d, %Y", "%B/%d/%Y"),
-        ("%b %d, %Y", "%B/%d/%Y"),
-        ("%B %d %Y", "%B/%d/%Y"),
-        ("%b %d %Y", "%B/%d/%Y"),
-    ]
-    
-    for in_fmt, out_fmt in patterns:
-        try:
-            return datetime.strptime(date_str, in_fmt).strftime(out_fmt)
-        except ValueError:
-            continue
-            
     # Try ISO substring match
     iso_match = re.search(r'(\d{4})-(\d{2})-(\d{2})', date_str)
     if iso_match:
         try:
             dt = datetime.strptime(iso_match.group(0), "%Y-%m-%d")
-            return dt.strftime("%B/%d/%Y")
+            return f"{dt.strftime('%B')} {dt.day}, {dt.year}"
         except ValueError:
             pass
 
+    patterns = [
+        ("%Y-%m-%d", "%B %d, %Y"),
+        ("%Y/%m/%d", "%B %d, %Y"),
+        ("%m/%d/%Y", "%B %d, %Y"),
+        ("%d/%m/%Y", "%B %d, %Y"),
+        ("%B %d, %Y", "%B %d, %Y"),
+        ("%b %d, %Y", "%B %d, %Y"),
+        ("%B %d %Y", "%B %d, %Y"),
+        ("%b %d %Y", "%B %d, %Y"),
+        ("%B/%d/%Y", "%B %d, %Y"),
+    ]
+    
+    for in_fmt, _ in patterns:
+        try:
+            dt = datetime.strptime(date_str, in_fmt)
+            return f"{dt.strftime('%B')} {dt.day}, {dt.year}"
+        except ValueError:
+            continue
+            
     return date_str
 
 def parse_iso_date(date_str: str) -> Optional[datetime]:
@@ -459,7 +461,19 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
         result["guest"] = visitor_entries[0]["name"]
         
     result["visitors"] = visitor_entries
-    result["total_guests"] = str(len(visitor_entries) if visitor_entries else (1 if result["guest"] else ""))
+    
+    active_companions = [v for v in visitor_entries if v.get("name", "").strip()]
+    guest_name = (result["guest"] or "").strip()
+    count = 0
+    if guest_name and guest_name != "N/A":
+        count += 1
+    for v in active_companions:
+        if guest_name and v.get("name", "").strip().lower() == guest_name.lower():
+            continue
+        count += 1
+    if count == 0:
+        count = 1
+    result["total_guests"] = str(count)
     
     # Auto-calculate rates if checkin/checkout present
     if result["checkin"] and result["checkout"]:
@@ -520,10 +534,23 @@ def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
     nights = (dt_out - dt_in).days if (dt_in and dt_out and dt_out > dt_in) else int(data.get("nights", data.get("duration_days", 1)) or 1)
     
     visitors = data.get("visitors", [])
-    active_visitors = [v for v in visitors if v.get("name")]
-    pax_count = str(data.get("total_guests") or (len(active_visitors) if active_visitors else (1 if data.get("guest") else "1")))
+    active_visitors = [v for v in visitors if v.get("name", "").strip()]
+    guest_name = str(data.get("guest", "")).strip()
     
-    date_issued_str = format_date(data.get("date_issued", "")) or datetime.now(manila_tz).strftime("%B/%d/%Y")
+    count = 0
+    if guest_name and guest_name != "N/A":
+        count += 1
+    for v in active_visitors:
+        if guest_name and v.get("name", "").strip().lower() == guest_name.lower():
+            continue
+        count += 1
+    if count == 0:
+        count = 1
+        
+    pax_count = str(data.get("total_guests") or count)
+    
+    now_m = datetime.now(manila_tz)
+    date_issued_str = format_date(data.get("date_issued", "")) or f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}"
     
     # Average nightly rate
     rate_val = int(amount_val / nights) if nights > 0 and amount_val > 0 else 1800
@@ -662,8 +689,9 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     visitors = data.get("visitors", [])
     main_guest = data.get("guest") or (visitors[0].get("name") if visitors else "N/A")
     
+    now_m = datetime.now(manila_tz)
     field_data = {
-        "current_date": datetime.now(manila_tz).strftime("%B/%d/%Y"),
+        "current_date": f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}",
         "guest_header": main_guest,
         "vehicle_model": v_model,
         "vehicle_plate": v_plate,

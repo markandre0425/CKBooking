@@ -922,8 +922,8 @@
           </div>
 
           <div class="form-group">
-            <label>No. of Pax</label>
-            <input type="text" id="inputPax" placeholder="e.g. 3 Pax" oninput="onFormChange()">
+            <label>No. of Pax (Auto)</label>
+            <input type="text" id="inputPax" readonly value="1 Pax" style="background: rgba(20, 184, 166, 0.08); color: #5eead4; cursor: default; border-color: rgba(20, 184, 166, 0.25);" title="Auto-calculated from Primary Guest + Companions">
           </div>
 
           <div class="form-group">
@@ -1332,18 +1332,18 @@
       return `${words} Pesos Only`;
     }
 
-    // 6. Date Formatting Utility (Month/DD/YYYY)
+    // 6. Date Formatting Utility (Month Day, Year, e.g. May 10, 2026)
     function formatDate(dateStr) {
       if (!dateStr) return '';
       const parts = dateStr.split('-');
       if (parts.length === 3) {
         const year = parts[0];
         const monthIndex = parseInt(parts[1], 10) - 1;
-        const day = parts[2].padStart(2, '0');
+        const day = parseInt(parts[2], 10);
         const months = ['January', 'February', 'March', 'April', 'May', 'June',
           'July', 'August', 'September', 'October', 'November', 'December'];
         if (monthIndex >= 0 && monthIndex < 12) {
-          return `${months[monthIndex]}/${day}/${year}`;
+          return `${months[monthIndex]} ${day}, ${year}`;
         }
       }
       return dateStr;
@@ -1354,9 +1354,37 @@
       const months = ['January', 'February', 'March', 'April', 'May', 'June',
         'July', 'August', 'September', 'October', 'November', 'December'];
       const month = months[now.getMonth()];
-      const day = String(now.getDate()).padStart(2, '0');
+      const day = now.getDate();
       const year = now.getFullYear();
-      return `${month}/${day}/${year}`;
+      return `${month} ${day}, ${year}`;
+    }
+
+    // 6.1 Automatic No. of Pax Calculation (Primary Guest + Companions)
+    function getCalculatedPax() {
+      const guestName = (document.getElementById('inputGuest').value || '').trim();
+      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
+
+      let count = 0;
+      if (guestName && guestName !== 'N/A') {
+        count += 1;
+      }
+
+      for (const v of activeVisitors) {
+        if (guestName && v.name.trim().toLowerCase() === guestName.toLowerCase()) {
+          continue;
+        }
+        count += 1;
+      }
+
+      if (count === 0) count = 1;
+      return `${count} Pax`;
+    }
+
+    function updatePaxField() {
+      const paxEl = document.getElementById('inputPax');
+      if (paxEl) {
+        paxEl.value = getCalculatedPax();
+      }
     }
 
     // 7. Autofit Canvas Text Drawing Helper
@@ -1408,9 +1436,7 @@
       const balance = Math.max(0, amount - dp);
       const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'PHP 0';
 
-      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
-      const paxCustom = document.getElementById('inputPax').value;
-      const paxStr = paxCustom ? paxCustom : `${activeVisitors.length || (guest !== 'N/A' ? 1 : 1)} Pax`;
+      const paxStr = getCalculatedPax();
 
       const stayStats = calculateStay(checkin, checkout, dp);
       const nights = stayStats.nights;
@@ -1569,6 +1595,7 @@
 
     // 11. Re-render all canvases
     function updatePreviews() {
+      updatePaxField();
       renderNewReceipt();
       renderAuth();
     }
@@ -1910,18 +1937,18 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     function clearForm() {
       document.getElementById('chatInput').value = '';
       document.getElementById('inputGuest').value = '';
-      document.getElementById('inputPax').value = '';
       document.getElementById('inputVehicleModel').value = '';
       document.getElementById('inputVehiclePlate').value = '';
       document.getElementById('inputAmount').value = '1500';
       document.getElementById('inputDp').value = '0';
-      document.getElementById('inputSecurityDeposit').value = 'N/A';
+      document.getElementById('inputSecurityDeposit').value = 'PHP 0';
       document.getElementById('inputAmountWords').value = '';
       const presetEl = document.getElementById('selectDatePreset');
       if (presetEl) presetEl.value = 'today_1n';
       applyDatePreset('today_1n');
       visitors = [{ name: '', age: '', id: '' }, { name: '', age: '', id: '' }];
       renderVisitorRows();
+      updatePaxField();
       showToast('🔄 Form reset');
     }
 
