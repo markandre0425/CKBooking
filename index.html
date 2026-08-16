@@ -6,7 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" content="#0c121e">
   <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CK Generator">
   <title>CK Transient Inn — Image Generator</title>
 
   <link rel="icon" type="image/png" href="assets/Logo/Icons/CK2%20(1)%20Background%20Removed.png">
@@ -789,12 +791,12 @@
 
           <div class="form-group">
             <label>Total Amount (PHP)</label>
-            <input type="number" id="inputAmount" placeholder="1500" oninput="onManualAmountChange()">
+            <input type="number" id="inputAmount" value="1500" placeholder="1500" oninput="onManualAmountChange()">
           </div>
 
           <div class="form-group">
             <label>Downpayment (PHP)</label>
-            <input type="number" id="inputDp" placeholder="0" oninput="onManualAmountChange()">
+            <input type="number" id="inputDp" value="0" placeholder="0" oninput="onManualAmountChange()">
           </div>
 
           <div class="form-group full">
@@ -1027,12 +1029,6 @@
         renderNewReceipt();
       };
 
-      classicReceiptImg.src = 'assets/Receipt.png';
-      classicReceiptImg.onload = () => {
-        classicReceiptLoaded = true;
-        renderClassicReceipt();
-      };
-
       authImg.src = 'assets/authorization.png';
       authImg.onload = () => {
         authLoaded = true;
@@ -1146,8 +1142,9 @@
 
     // 7. Autofit Canvas Text Drawing Helper
     function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false, fill = '#000000', bgColor = null, bgPadding = 2) {
-      if (!text) return;
+      if (text === undefined || text === null || text === '') return;
       text = String(text).trim();
+      if (text === '') return;
       let size = fontSize;
       ctx.font = `${bold ? 'bold ' : ''}${size}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
 
@@ -1190,7 +1187,7 @@
       const amount = parseInt(document.getElementById('inputAmount').value || 0, 10);
       const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
       const balance = Math.max(0, amount - dp);
-      const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'N/A';
+      const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'PHP 0';
 
       const activeVisitors = visitors.filter(v => v.name.trim() !== '');
       const paxCustom = document.getElementById('inputPax').value;
@@ -1219,7 +1216,7 @@
         dp: `PHP ${dp.toLocaleString()}`,
         security_deposit: securityDeposit,
         amount_words: wordsStr,
-        balance_total: `${balance.toLocaleString()}`
+        balance_total: `PHP ${balance.toLocaleString()}`
       };
 
       // Draw fields sorted by z_index (lower drawn first, higher drawn on top)
@@ -1227,7 +1224,7 @@
       for (const fieldName of sortedFieldKeys) {
         const fieldCfg = cfg.fields[fieldName];
         const val = fieldsMap[fieldName];
-        if (!val) continue;
+        if (val === undefined || val === null || val === '') continue;
 
         const fType = fieldCfg.font || 'default';
         const fSize = cfg.fonts[fType] || cfg.fonts.default;
@@ -1856,7 +1853,9 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
 
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => { });
+        navigator.serviceWorker.register('sw.js').then((reg) => {
+          reg.update();
+        }).catch(() => { });
       });
     }
 
