@@ -607,6 +607,91 @@
       flex-shrink: 0;
     }
 
+    /* Tap & Hold Image Viewer Modal */
+    .image-viewer-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(10, 15, 26, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      z-index: 300;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .image-viewer-modal.show {
+      display: flex;
+    }
+
+    .image-viewer-container {
+      background: #131b2e;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), var(--shadow-glow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      animation: modalSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .image-viewer-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .image-viewer-instruction {
+      background: linear-gradient(135deg, rgba(20, 184, 166, 0.18), rgba(2, 132, 199, 0.18));
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      width: 100%;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #5eead4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .image-viewer-img {
+      max-width: 100%;
+      max-height: 52vh;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+      user-select: auto;
+      -webkit-user-select: auto;
+      -webkit-touch-callout: default !important; /* Enables native iOS long-press menu */
+      cursor: pointer;
+    }
+
+    .image-viewer-actions {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .image-viewer-actions button {
+      flex: 1;
+      justify-content: center;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
     /* Mobile Bottom Action Bar */
     .mobile-bottom-bar {
       display: none;
@@ -935,9 +1020,9 @@
 
       <div class="preview-canvas-container">
         <!-- Render Canvas for New Receipt (768x1024) -->
-        <canvas id="newReceiptCanvas" class="canvas-active"></canvas>
+        <canvas id="newReceiptCanvas" class="canvas-active" onclick="showImageViewerModal()" title="Tap to view full-size / Tap & hold to save"></canvas>
         <!-- Render Canvas for Authorization (1000x1250) -->
-        <canvas id="authCanvas" class="canvas-hidden"></canvas>
+        <canvas id="authCanvas" class="canvas-hidden" onclick="showImageViewerModal()" title="Tap to view full-size / Tap & hold to save"></canvas>
         <!-- Classic Receipt Canvas (Temporarily commented out)
         <canvas id="classicReceiptCanvas" class="canvas-hidden"></canvas>
         -->
@@ -995,6 +1080,37 @@
       <button class="btn-primary" style="width: 100%; margin-top: 18px; justify-content: center; padding: 12px;" onclick="hideIosInstallModal()">
         Got it!
       </button>
+    </div>
+  </div>
+
+  <!-- Tap & Hold Image Viewer Modal for iOS & Mobile -->
+  <div class="image-viewer-modal" id="imageViewerModal" onclick="if(event.target===this) hideImageViewerModal()">
+    <div class="image-viewer-container">
+      <div class="image-viewer-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 1.1rem;">🖼️</span>
+          <strong id="imageViewerTitle" style="color: #fff; font-size: 0.95rem;">Receipt Preview</strong>
+        </div>
+        <button class="btn-icon" onclick="hideImageViewerModal()" style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
+      </div>
+
+      <div class="image-viewer-instruction">
+        <span>👇 <strong>Tap & hold</strong> image to <strong>Copy</strong> or <strong>Save to Photos</strong></span>
+      </div>
+
+      <img id="imageViewerImg" class="image-viewer-img" alt="Generated Document" />
+
+      <div class="image-viewer-actions">
+        <button class="btn-primary" onclick="downloadImage()">
+          💾 Save Image
+        </button>
+        <button class="btn-secondary" onclick="shareImage()">
+          📤 Share
+        </button>
+        <button class="btn-secondary" style="max-width: 60px;" onclick="hideImageViewerModal()">
+          ✕
+        </button>
+      </div>
     </div>
   </div>
 
@@ -1822,31 +1938,48 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       return 'Gate_Authorization';
     }
 
+    function showImageViewerModal(title) {
+      const canvas = getActiveCanvas();
+      if (!canvas) return;
+      const modal = document.getElementById('imageViewerModal');
+      const img = document.getElementById('imageViewerImg');
+      const titleEl = document.getElementById('imageViewerTitle');
+
+      if (titleEl) titleEl.textContent = title || `${getDocTypeName().replace('_', ' ')} Preview`;
+      if (img) img.src = canvas.toDataURL('image/png');
+      if (modal) modal.classList.add('show');
+    }
+
+    function hideImageViewerModal() {
+      const modal = document.getElementById('imageViewerModal');
+      if (modal) modal.classList.remove('show');
+    }
+
     async function copyImageToClipboard() {
       const canvas = getActiveCanvas();
       if (!canvas) return;
 
-      if (typeof ClipboardItem !== 'undefined' && navigator.clipboard && navigator.clipboard.write) {
-        try {
-          // iOS Safari requires ClipboardItem with a Promise<Blob> for user-gesture continuity
-          const item = new ClipboardItem({
-            'image/png': new Promise((resolve, reject) => {
-              canvas.toBlob((blob) => {
-                if (blob) resolve(blob);
-                else reject(new Error('Canvas toBlob failed'));
-              }, 'image/png');
-            })
-          });
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-          await navigator.clipboard.write([item]);
-          showToast(`📋 ${getDocTypeName().replace('_', ' ')} copied to clipboard!`);
+      // On Desktop / Android or standard browsers with full ClipboardItem write support:
+      if (!isIOS && typeof ClipboardItem !== 'undefined' && navigator.clipboard && navigator.clipboard.write) {
+        try {
+          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+          if (blob) {
+            const item = new ClipboardItem({ 'image/png': blob });
+            await navigator.clipboard.write([item]);
+            showToast(`📋 ${getDocTypeName().replace('_', ' ')} copied to clipboard!`);
+            return;
+          }
         } catch (err) {
-          console.warn('Clipboard write failed:', err);
-          showToast('⚠️ Clipboard copy restricted; use Share or Save.');
+          console.warn('Programmatic clipboard write failed:', err);
         }
-      } else {
-        showToast('⚠️ Direct clipboard write not supported on this browser.');
       }
+
+      // On iOS Safari / Chrome or when programmatic clipboard write is restricted:
+      // Open the high-res Tap & Hold modal for 100% native iOS Copy & Save!
+      showImageViewerModal('Tap & Hold to Copy');
+      showToast('📱 Tap & hold the image below ➔ Copy');
     }
 
     async function downloadImage() {
@@ -1857,24 +1990,31 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
 
       const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-      // On iOS Safari, trigger the native action sheet so user can tap "Save Image" to Photos
-      if (isIOS && navigator.canShare) {
-        try {
-          const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
-          if (blob) {
-            const file = new File([blob], filename, { type: 'image/png' });
-            if (navigator.canShare({ files: [file] })) {
-              await navigator.share({
-                files: [file],
-                title: filename
-              });
-              showToast(`💾 Saved / Shared ${filename}`);
-              return;
+      if (isIOS) {
+        // Try native Web Share Level 2 file sharing (which provides "Save Image" to Apple Photos)
+        if (navigator.canShare) {
+          try {
+            const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+            if (blob) {
+              const file = new File([blob], filename, { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                  files: [file],
+                  title: filename
+                });
+                showToast(`💾 Saved / Shared ${filename}`);
+                return;
+              }
             }
+          } catch (err) {
+            if (err.name === 'AbortError') return;
           }
-        } catch (err) {
-          if (err.name === 'AbortError') return;
         }
+
+        // iOS Chrome / Fallback: Open image modal where user can tap & hold -> Save to Photos
+        showImageViewerModal('Save to Photos');
+        showToast('📱 Tap & hold image ➔ Save to Photos');
+        return;
       }
 
       // Desktop & Android Direct Download
@@ -1909,16 +2049,15 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
             text: `Here is the ${getDocTypeName().replace('_', ' ')} for ${guestName.replace(/_/g, ' ')}.`
           });
           showToast('📤 Shared successfully!');
-        } else {
-          // Fallback: Copy to clipboard if Web Share API is not supported on this browser
-          copyImageToClipboard();
+          return;
         }
       } catch (err) {
-        if (err.name !== 'AbortError') {
-          console.warn('Share error:', err);
-          showToast('⚠️ Share cancelled or failed.');
-        }
+        if (err.name === 'AbortError') return;
       }
+
+      // If Web Share Level 2 file sharing is not supported (e.g. iOS Chrome), open the Tap & Hold modal
+      showImageViewerModal('Share / Save Image');
+      showToast('📱 Tap & hold image ➔ Share / Save');
     }
 
     // 18. Mobile View Switcher
