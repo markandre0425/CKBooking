@@ -5,7 +5,7 @@ const ASSETS_TO_CACHE = [
   './index.html',
   './manifest.json',
   './assets/New Receipt.jpeg',
-  './assets/authorization.png',
+  './assets/Courtyards new Authorization_pages-to-jpg-0001.jpg',
   './assets/payment_qr.jpeg',
   './assets/Logo/CurrentLogo.png',
   './assets/Logo/Icons/CK2 (1) Background Removed.png'

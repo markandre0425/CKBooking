@@ -44,7 +44,7 @@ def serve_sw():
 def health():
     new_receipt_found = get_template_path("New Receipt.jpeg") is not None
     receipt_found = get_template_path("Receipt.png") is not None
-    auth_found = get_template_path("authorization.png") is not None
+    auth_found = get_template_path("Courtyards new Authorization_pages-to-jpg-0001.jpg") is not None
     return jsonify({
         "status": "ok" if ((new_receipt_found or receipt_found) and auth_found) else "warning",
         "new_receipt_template": bool(new_receipt_found),

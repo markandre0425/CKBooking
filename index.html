@@ -833,7 +833,7 @@
         <p>Receipt & Gate Authorization Generator</p>
       </div>
     </div>
-    <div class="header-badges">
+    <!-- <div class="header-badges">
       <button class="btn-secondary" id="btnInstallPwa"
         style="display: none; padding: 5px 12px; font-size: 0.75rem; border-color: var(--accent-primary); color: var(--accent-primary);"
         onclick="installPwa()">
@@ -843,7 +843,7 @@
         <span class="badge-dot"></span>
         <span id="statusText">Client Ready</span>
       </div>
-    </div>
+    </div> -->
   </header>
 
   <!-- Mobile Tab Switcher -->
@@ -912,9 +912,14 @@
         </div>
 
         <div class="form-grid">
-          <div class="form-group full">
+          <div class="form-group">
             <label>Primary Guest Name</label>
             <input type="text" id="inputGuest" placeholder="Full name of primary guest" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group">
+            <label>Guest Contact Info (Phone / Email)</label>
+            <input type="text" id="inputContact" placeholder="e.g. +63 912 345 6789" oninput="onFormChange()">
           </div>
 
           <div class="form-group full">
@@ -957,6 +962,23 @@
           </div>
 
           <div class="form-group">
+            <label>🚗 Vehicle Entering?</label>
+            <select id="selectVehicleEntering" onchange="onFormChange()">
+              <option value="auto" selected>Auto (Based on Model/Plate)</option>
+              <option value="yes">Yes (Vehicle Entering)</option>
+              <option value="no">No Vehicle</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>🐾 Pet Accompanying?</label>
+            <select id="selectPetAccompanying" onchange="onPetToggleChange()">
+              <option value="no" selected>No (Standard - No Pets)</option>
+              <option value="yes">Yes (Pet Accompanying)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label>Vehicle Model / Type</label>
             <input type="text" id="inputVehicleModel" placeholder="e.g. Toyota Innova" oninput="onFormChange()">
           </div>
@@ -964,6 +986,20 @@
           <div class="form-group">
             <label>Vehicle Plate No.</label>
             <input type="text" id="inputVehiclePlate" placeholder="e.g. ABC 1234 or N/A" oninput="onFormChange()">
+          </div>
+
+          <div class="form-group" id="groupPetType" style="display: none;">
+            <label>Pet Type</label>
+            <select id="selectPetType" onchange="onFormChange()">
+              <option value="dog" selected>🐶 Dog</option>
+              <option value="cat">🐱 Cat</option>
+              <option value="both">🐶🐱 Both</option>
+            </select>
+          </div>
+
+          <div class="form-group" id="groupPetCount" style="display: none;">
+            <label>No. of Pets</label>
+            <input type="number" id="inputPetCount" min="1" max="5" value="1" oninput="onFormChange()">
           </div>
 
           <div class="form-group">
@@ -1227,28 +1263,55 @@
     };
     */
 
-    // ─── GATE AUTHORIZATION CONFIGURATION (1000 x 1250) ──────────────────────
+    // ─── GATE AUTHORIZATION CONFIGURATION (2550 x 3900) ──────────────────────
     const AUTH_CONFIG = {
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-      fontSize: 25,
-      fields: {
-        current_date: { pos: [140, 250] },
-        guest_header: { pos: [400, 368], maxWidth: 400 },
-        vehicle_model: { pos: [210, 393], maxWidth: 450 },
-        vehicle_plate: { pos: [710, 393], maxWidth: 200 },
-        stay_duration: { pos: [415, 422] },
-        checkin: { pos: [605, 422] },
-        checkout: { pos: [842, 422] }
+      fontSize: 32,
+      boldFontSize: 32,
+      checkFontSize: 28,
+
+      // ── Section 1: Lead Guest Information ──
+      section_1_lead_guest: {
+        date_of_application: { pos: [580, 450] },
+        bldg_unit_no: { pos: [1780, 450] },
+        lead_guest_name: { pos: [580, 540], maxWidth: 800 },
+        lead_guest_contact: { pos: [1880, 540], maxWidth: 450 },
+        arrival_date: { pos: [360, 710] },
+        departure_date: { pos: [1100, 710] }
       },
-      visitorList: {
-        startPos: [150, 513],
-        yStep: 30,
-        maxRows: 3,
+
+      // ── Section 2: Guest List (Companions / Visitors Table) ──
+      section_2_guest_list: {
+        startPos: [310, 945],
+        yStep: 60,
+        maxRows: 6,
         columns: {
-          name: { offset: 0, maxWidth: 380 },
-          age: { offset: 400, maxWidth: 60 },
-          id: { offset: 580, maxWidth: 200 }
+          full_name_of_guest: { offset: 0, maxWidth: 850 },
+          age: { offset: 1020, maxWidth: 100 },
+          type_of_valid_id: { offset: 1210, maxWidth: 800 }
         }
+      },
+
+      // ── Section 3: Vehicle and Pet Information ──
+      section_3_vehicle_and_pet: {
+        // Vehicle Checkboxes & Details
+        vehicle_entering_yes: { pos: [675, 1414] },
+        vehicle_entering_no: { pos: [575, 1414] },
+        vehicle_type_model: { pos: [560, 1515], maxWidth: 800 },
+        plate_no: { pos: [400, 1600], maxWidth: 450 },
+
+        // Pet Checkboxes & Details (Default: No Pets)
+        pet_accompanying_yes: { pos: [1921, 1414] },
+        pet_accompanying_no: { pos: [1821, 1414] },
+        pet_type_cat: { pos: [1728, 1530] },
+        pet_type_dog: { pos: [1828, 1530] },
+        no_of_pets: { pos: [2160, 1530] }
+      },
+
+      // ── Section 5: Acknowledgment and Signatures ──
+      section_5_signatures: {
+        unit_owner_printed_name: { pos: [440, 3465] },
+        visitor_lead_guest_printed_name: { pos: [1600, 3465] }
       }
     };
 
@@ -1275,7 +1338,7 @@
         renderNewReceipt();
       };
 
-      authImg.src = 'assets/authorization.png';
+      authImg.src = 'assets/Courtyards new Authorization_pages-to-jpg-0001.jpg';
       authImg.onload = () => {
         authLoaded = true;
         renderAuth();
@@ -1566,7 +1629,7 @@
     }
     */
 
-    // 10. Render Authorization Canvas (assets/authorization.png)
+    // 10. Render Authorization Canvas (assets/Courtyards new Authorization_pages-to-jpg-0001.jpg)
     function renderAuth() {
       const canvas = document.getElementById('authCanvas');
       if (!canvas || !authLoaded) return;
@@ -1580,24 +1643,30 @@
       const checkin = document.getElementById('inputCheckin').value;
       const checkout = document.getElementById('inputCheckout').value;
       const guest = document.getElementById('inputGuest').value;
-      const vehicleModel = document.getElementById('inputVehicleModel').value || 'N/A';
-      const vehiclePlate = document.getElementById('inputVehiclePlate').value || 'N/A';
-
-      const stayStats = calculateStay(checkin, checkout, 0);
-      const durationStr = String(stayStats.nights);
+      const contactVal = (document.getElementById('inputContact') ? document.getElementById('inputContact').value : '') || '';
+      const vehicleModel = document.getElementById('inputVehicleModel').value || '';
+      const vehiclePlate = document.getElementById('inputVehiclePlate').value || '';
 
       const activeVisitors = visitors.filter(v => v.name.trim() !== '');
       const mainGuest = guest || (activeVisitors.length > 0 ? activeVisitors[0].name : 'N/A');
 
       const cfg = AUTH_CONFIG;
-      drawTextAutofit(ctx, getManilaDateFormatted(), cfg.fields.current_date.pos[0], cfg.fields.current_date.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, mainGuest, cfg.fields.guest_header.pos[0], cfg.fields.guest_header.pos[1], cfg.fontSize, cfg.fields.guest_header.maxWidth);
-      drawTextAutofit(ctx, vehicleModel, cfg.fields.vehicle_model.pos[0], cfg.fields.vehicle_model.pos[1], cfg.fontSize, cfg.fields.vehicle_model.maxWidth);
-      drawTextAutofit(ctx, vehiclePlate, cfg.fields.vehicle_plate.pos[0], cfg.fields.vehicle_plate.pos[1], cfg.fontSize, cfg.fields.vehicle_plate.maxWidth);
-      drawTextAutofit(ctx, durationStr, cfg.fields.stay_duration.pos[0], cfg.fields.stay_duration.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
+      const sec1 = cfg.section_1_lead_guest;
+      const sec2 = cfg.section_2_guest_list;
+      const sec3 = cfg.section_3_vehicle_and_pet;
+      const sec5 = cfg.section_5_signatures;
 
+      // ── Section 1: Lead Guest Information ──
+      drawTextAutofit(ctx, getManilaDateFormatted(), sec1.date_of_application.pos[0], sec1.date_of_application.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, "4-224", sec1.bldg_unit_no.pos[0], sec1.bldg_unit_no.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, mainGuest, sec1.lead_guest_name.pos[0], sec1.lead_guest_name.pos[1], cfg.fontSize, sec1.lead_guest_name.maxWidth);
+      if (contactVal) {
+        drawTextAutofit(ctx, contactVal, sec1.lead_guest_contact.pos[0], sec1.lead_guest_contact.pos[1], cfg.fontSize, sec1.lead_guest_contact.maxWidth);
+      }
+      drawTextAutofit(ctx, formatDate(checkin), sec1.arrival_date.pos[0], sec1.arrival_date.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, formatDate(checkout), sec1.departure_date.pos[0], sec1.departure_date.pos[1], cfg.fontSize);
+
+      // ── Section 2: Guest List Table (Companions) ──
       let extraVisitors = [];
       if (activeVisitors.length > 0) {
         if (activeVisitors.length > 1 && activeVisitors[0].name.toLowerCase() === mainGuest.toLowerCase()) {
@@ -1609,16 +1678,66 @@
         }
       }
 
-      const vCfg = cfg.visitorList;
-      for (let i = 0; i < Math.min(extraVisitors.length, vCfg.maxRows); i++) {
-        const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
-        drawTextAutofit(ctx, extraVisitors[i].name, vCfg.startPos[0] + vCfg.columns.name.offset, rowY, cfg.fontSize, vCfg.columns.name.maxWidth);
+      for (let i = 0; i < Math.min(extraVisitors.length, sec2.maxRows); i++) {
+        const rowY = sec2.startPos[1] + (i * sec2.yStep);
+        drawTextAutofit(ctx, extraVisitors[i].name, sec2.startPos[0] + sec2.columns.full_name_of_guest.offset, rowY, cfg.fontSize, sec2.columns.full_name_of_guest.maxWidth);
         if (extraVisitors[i].age) {
-          drawTextAutofit(ctx, extraVisitors[i].age, vCfg.startPos[0] + vCfg.columns.age.offset, rowY, cfg.fontSize, vCfg.columns.age.maxWidth);
+          drawTextAutofit(ctx, extraVisitors[i].age, sec2.startPos[0] + sec2.columns.age.offset, rowY, cfg.fontSize, sec2.columns.age.maxWidth);
         }
         const idVal = extraVisitors[i].id || 'N/A';
-        drawTextAutofit(ctx, idVal, vCfg.startPos[0] + vCfg.columns.id.offset, rowY, cfg.fontSize, vCfg.columns.id.maxWidth);
+        drawTextAutofit(ctx, idVal, sec2.startPos[0] + sec2.columns.type_of_valid_id.offset, rowY, cfg.fontSize, sec2.columns.type_of_valid_id.maxWidth);
       }
+
+      // ── Section 3: Vehicle and Pet Information ──
+      // Vehicle entering decision
+      const vehEnteringOpt = (document.getElementById('selectVehicleEntering') ? document.getElementById('selectVehicleEntering').value : 'auto');
+      let hasVehicle = false;
+      if (vehEnteringOpt === 'yes') {
+        hasVehicle = true;
+      } else if (vehEnteringOpt === 'no') {
+        hasVehicle = false;
+      } else {
+        hasVehicle = Boolean(vehicleModel && vehicleModel.toLowerCase() !== 'n/a' && vehicleModel.toLowerCase() !== 'none' && vehicleModel.trim() !== '');
+      }
+
+      ctx.font = `bold ${cfg.checkFontSize}px ${cfg.fontFamily}`;
+      if (hasVehicle) {
+        ctx.fillText('X', sec3.vehicle_entering_yes.pos[0], sec3.vehicle_entering_yes.pos[1]);
+        if (vehicleModel && vehicleModel.toLowerCase() !== 'n/a' && vehicleModel.toLowerCase() !== 'none') {
+          drawTextAutofit(ctx, vehicleModel, sec3.vehicle_type_model.pos[0], sec3.vehicle_type_model.pos[1], cfg.fontSize, sec3.vehicle_type_model.maxWidth);
+        }
+        if (vehiclePlate && vehiclePlate.toLowerCase() !== 'n/a' && vehiclePlate.toLowerCase() !== 'none') {
+          drawTextAutofit(ctx, vehiclePlate, sec3.plate_no.pos[0], sec3.plate_no.pos[1], cfg.boldFontSize, sec3.plate_no.maxWidth);
+        }
+      } else {
+        ctx.fillText('X', sec3.vehicle_entering_no.pos[0], sec3.vehicle_entering_no.pos[1]);
+      }
+
+      // Pet accompanying decision (Default: NO pets, nothing drawn on pet type/count)
+      const petAccompanyingOpt = (document.getElementById('selectPetAccompanying') ? document.getElementById('selectPetAccompanying').value : 'no');
+      const hasPet = (petAccompanyingOpt === 'yes');
+
+      if (hasPet) {
+        ctx.fillText('X', sec3.pet_accompanying_yes.pos[0], sec3.pet_accompanying_yes.pos[1]);
+        const petType = (document.getElementById('selectPetType') ? document.getElementById('selectPetType').value : 'dog');
+        if (petType === 'cat' || petType === 'both') {
+          ctx.fillText('X', sec3.pet_type_cat.pos[0], sec3.pet_type_cat.pos[1]);
+        }
+        if (petType === 'dog' || petType === 'both') {
+          ctx.fillText('X', sec3.pet_type_dog.pos[0], sec3.pet_type_dog.pos[1]);
+        }
+        const petCount = (document.getElementById('inputPetCount') ? document.getElementById('inputPetCount').value : '1') || '1';
+        ctx.font = `${cfg.fontSize}px ${cfg.fontFamily}`;
+        ctx.fillText(petCount, sec3.no_of_pets.pos[0], sec3.no_of_pets.pos[1]);
+      } else {
+        ctx.fillText('X', sec3.pet_accompanying_no.pos[0], sec3.pet_accompanying_no.pos[1]);
+        // Default: nothing added on pet type or pet count!
+      }
+
+      // ── Section 5: Acknowledgment and Signatures ──
+      ctx.font = `bold ${cfg.fontSize - 2}px ${cfg.fontFamily}`;
+      ctx.fillText('KRISTINE JOY VALDEZ', sec5.unit_owner_printed_name.pos[0], sec5.unit_owner_printed_name.pos[1]);
+      drawTextAutofit(ctx, mainGuest, sec5.visitor_lead_guest_printed_name.pos[0], sec5.visitor_lead_guest_printed_name.pos[1], cfg.fontSize - 2, 500);
     }
 
     // 11. Re-render all canvases
@@ -1771,6 +1890,16 @@
 
       // Fill Form Elements
       if (parsedGuest) document.getElementById('inputGuest').value = parsedGuest;
+      const phoneMatch = text.match(/(?:contact|phone|mobile|cell|cel|number|no\.?|cp)[\s:]*([+\d\s\-()]{7,20})/i) ||
+        text.match(/(\+?63[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{2}[\s\-]?\d{3}[\s\-]?\d{4})/);
+      let parsedContact = phoneMatch ? phoneMatch[1].trim() : '';
+      if (!parsedContact) {
+        const emailMatch = text.match(/([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/);
+        if (emailMatch) parsedContact = emailMatch[1].trim();
+      }
+      if (parsedContact && document.getElementById('inputContact')) {
+        document.getElementById('inputContact').value = parsedContact;
+      }
       if (parsedCheckin) document.getElementById('inputCheckin').value = parsedCheckin;
       if (parsedCheckout) document.getElementById('inputCheckout').value = parsedCheckout;
       if (parsedVehicleModel) document.getElementById('inputVehicleModel').value = parsedVehicleModel;
@@ -1946,6 +2075,15 @@
       updatePreviews();
     }
 
+    function onPetToggleChange() {
+      const isYes = document.getElementById('selectPetAccompanying').value === 'yes';
+      const petTypeGroup = document.getElementById('groupPetType');
+      const petCountGroup = document.getElementById('groupPetCount');
+      if (petTypeGroup) petTypeGroup.style.display = isYes ? 'block' : 'none';
+      if (petCountGroup) petCountGroup.style.display = isYes ? 'block' : 'none';
+      onFormChange();
+    }
+
     function onFormChange() {
       updateFinancialBanner();
       updatePreviews();
@@ -1965,6 +2103,11 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     function clearForm() {
       document.getElementById('chatInput').value = '';
       document.getElementById('inputGuest').value = '';
+      if (document.getElementById('inputContact')) document.getElementById('inputContact').value = '';
+      if (document.getElementById('selectVehicleEntering')) document.getElementById('selectVehicleEntering').value = 'auto';
+      if (document.getElementById('selectPetAccompanying')) document.getElementById('selectPetAccompanying').value = 'no';
+      if (document.getElementById('groupPetType')) document.getElementById('groupPetType').style.display = 'none';
+      if (document.getElementById('groupPetCount')) document.getElementById('groupPetCount').style.display = 'none';
       document.getElementById('inputVehicleModel').value = '';
       document.getElementById('inputVehiclePlate').value = '';
       document.getElementById('inputAmount').value = '1500';

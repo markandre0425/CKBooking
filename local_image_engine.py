@@ -9,11 +9,18 @@ import os
 import re
 import io
 from pathlib import Path
-from datetime import datetime, timedelta
-from typing import List, Dict, Any, Optional, Tuple
-import pytz
+from typing import List, Dict, Any, Optional, Tuple, Union
+from datetime import datetime, timedelta, timezone
 
-manila_tz = pytz.timezone('Asia/Manila')
+try:
+    from zoneinfo import ZoneInfo
+    manila_tz = ZoneInfo('Asia/Manila')
+except Exception:
+    try:
+        import pytz  # type: ignore
+        manila_tz = pytz.timezone('Asia/Manila')
+    except Exception:
+        manila_tz = timezone(timedelta(hours=8))
 
 ROOT_DIR = Path(__file__).resolve().parent
 POSSIBLE_TEMPLATE_DIRS = [
@@ -114,30 +121,55 @@ def number_to_words_pesos(num: int) -> str:
     return f"{words} Pesos Only"
 
 AUTH_CONFIG = {
-    "fonts": {"default": 25},
-    "fields": {
-        "current_date": {"pos": (140, 250), "type": "current_date"},
-        "guest_header": {"pos": (400, 368), "type": "text", "max_width": 400},
-        "vehicle_model": {"pos": (210, 393), "type": "text", "max_width": 450},
-        "vehicle_plate": {"pos": (710, 393), "type": "text", "max_width": 200},
-        "stay_duration": {"pos": (415, 422), "type": "text"},
-        "checkin": {"pos": (605, 422), "type": "date"},
-        "checkout": {"pos": (842, 422), "type": "date"},
+    "fonts": {
+        "default": 32,
+        "bold": 32,
+        "checkbox": 28,
     },
-    "visitor_list": {
-        "start_pos": (150, 513),
-        "y_step": 30,
-        "max_rows": 3,
+    # ── Section 1: Lead Guest Information ──
+    "section_1_lead_guest": {
+        "date_of_application": {"pos": (580, 450), "type": "current_date"},
+        "bldg_unit_no": {"pos": (1780, 450), "type": "text"},
+        "lead_guest_name": {"pos": (580, 540), "type": "text", "max_width": 800},
+        "lead_guest_contact": {"pos": (1880, 540), "type": "text", "max_width": 450},
+        "arrival_date": {"pos": (360, 710), "type": "date"},
+        "departure_date": {"pos": (1100, 710), "type": "date"},
+    },
+    # ── Section 2: Guest List (Visitors / Companions Table) ──
+    "section_2_guest_list": {
+        "start_pos": (310, 945),
+        "y_step": 60,
+        "max_rows": 6,
         "columns": {
-            "name": {"offset": 0, "max_width": 380},
-            "age": {"offset": 400, "max_width": 60},
-            "id": {"offset": 580, "max_width": 200}
+            "full_name_of_guest": {"offset": 0, "max_width": 850},
+            "age": {"offset": 1020, "max_width": 100},
+            "type_of_valid_id": {"offset": 1210, "max_width": 800}
         }
+    },
+    # ── Section 3: Vehicle and Pet Information ──
+    "section_3_vehicle_and_pet": {
+        # Vehicle Checkboxes & Details
+        "vehicle_entering_yes": {"pos": (675, 1414), "type": "checkbox"},
+        "vehicle_entering_no": {"pos": (575, 1414), "type": "checkbox"},
+        "vehicle_type_model": {"pos": (560, 1515), "type": "text", "max_width": 800},
+        "plate_no": {"pos": (400, 1600), "type": "text", "max_width": 450},
+        
+        # Pet Checkboxes & Details (Default: No Pets)
+        "pet_accompanying_yes": {"pos": (1921, 1414), "type": "checkbox"},
+        "pet_accompanying_no": {"pos": (1821, 1414), "type": "checkbox"},
+        "pet_type_cat": {"pos": (1728, 1530), "type": "checkbox"},
+        "pet_type_dog": {"pos": (1828, 1530), "type": "checkbox"},
+        "no_of_pets": {"pos": (2160, 1530), "type": "text"}
+    },
+    # ── Section 5: Acknowledgment and Signatures ──
+    "section_5_signatures": {
+        "unit_owner_printed_name": {"pos": (440, 3465), "type": "text"},
+        "visitor_lead_guest_printed_name": {"pos": (1600, 3465), "type": "text"}
     }
 }
 
 # ── FONT RESOLUTION ─────────────────────────────────────────────────────────
-def get_font(size: int, bold: bool = False) -> ImageFont.ImageFont:
+def get_font(size: int, bold: bool = False) -> Union[ImageFont.FreeTypeFont, ImageFont.ImageFont]:
     """Finds available high-res TrueType font across macOS, Linux, and Windows."""
     candidates = [
         # macOS paths
@@ -173,7 +205,7 @@ def format_date(date_str: str) -> str:
     """Formats date to Month Day, Year (e.g. May 10, 2026) to match CK Transient template standard."""
     if not date_str:
         return ""
-    date_str = str(date_str).strip()
+    date_str = date_str.strip()
     
     # Try ISO substring match
     iso_match = re.search(r'(\d{4})-(\d{2})-(\d{2})', date_str)
@@ -209,7 +241,7 @@ def parse_iso_date(date_str: str) -> Optional[datetime]:
     """Helper to parse a string into a standard datetime."""
     if not date_str:
         return None
-    date_str = str(date_str).strip()
+    date_str = date_str.strip()
     
     for fmt in ("%Y-%m-%d", "%Y/%m/%d", "%m/%d/%Y", "%d/%m/%Y", "%B/%d/%Y", "%B %d, %Y", "%b %d, %Y"):
         try:
@@ -356,7 +388,7 @@ def parse_vehicle_text(vehicle_text: str) -> Tuple[str, str]:
 
 def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
     """Intelligently parses unstructured booking message / chat conversation."""
-    result = {
+    result: Dict[str, Any] = {
         "guest": "",
         "checkin": "",
         "checkout": "",
@@ -415,7 +447,7 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
 
     # 4. Guest / Visitors parsing
     # Look for explicitly labeled sections or lists
-    visitor_entries = []
+    visitor_entries: List[Dict[str, str]] = []
     
     # Try finding lines with names & ages or visitors label
     in_visitor_block = False
@@ -463,7 +495,7 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
     result["visitors"] = visitor_entries
     
     active_companions = [v for v in visitor_entries if v.get("name", "").strip()]
-    guest_name = (result["guest"] or "").strip()
+    guest_name = str(result["guest"] or "").strip()
     count = 0
     if guest_name and guest_name != "N/A":
         count += 1
@@ -476,14 +508,25 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
     result["total_guests"] = str(count)
     
     # Auto-calculate rates if checkin/checkout present
+    amt = int(result["amount"]) if isinstance(result["amount"], (int, float, str)) and str(result["amount"]).isdigit() else 0
+    dp = int(result["dp"]) if isinstance(result["dp"], (int, float, str)) and str(result["dp"]).isdigit() else 0
     if result["checkin"] and result["checkout"]:
-        calc = calculate_stay_details(result["checkin"], result["checkout"], result["dp"])
-        if result["amount"] == 0:
-            result["amount"] = calc["total_amount"]
-        result["balance"] = max(0, result["amount"] - result["dp"])
+        calc = calculate_stay_details(str(result["checkin"]), str(result["checkout"]), dp)
+        if amt == 0:
+            amt = int(calc["total_amount"])
+            result["amount"] = amt
+        result["balance"] = max(0, amt - dp)
     else:
-        result["balance"] = max(0, result["amount"] - result["dp"])
+        result["balance"] = max(0, amt - dp)
         
+    # 5. Contact / Phone parsing
+    phone_match = re.search(r'(?:contact|phone|mobile|cell|cel|number|no\.?|cp)[\s:]*([+\d\s\-()]{7,20})', raw_text, re.IGNORECASE)
+    if not phone_match:
+        phone_match = re.search(r'(\+?63[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{2}[\s\-]?\d{3}[\s\-]?\d{4})', raw_text)
+    if phone_match:
+        result["contact_info"] = phone_match.group(1).strip()
+        result["contact"] = result["contact_info"]
+
     return result
 
 # ── DRAWING UTILITIES ───────────────────────────────────────────────────────
@@ -492,7 +535,9 @@ def draw_text_autofit(draw: ImageDraw.ImageDraw, pos: Tuple[int, int], text: str
                        max_width: Optional[int] = None, bold: bool = False,
                        bg_color: Optional[str] = None, bg_padding: int = 2):
     """Draws text on PIL image with autofit and optional background plate."""
-    text = str(text or "")
+    if not text:
+        return
+    text = text.strip()
     if not text:
         return
     current_size = font_size
@@ -516,25 +561,27 @@ def draw_text_autofit(draw: ImageDraw.ImageDraw, pos: Tuple[int, int], text: str
 # ── IMAGE GENERATION ────────────────────────────────────────────────────────
 def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the modern Receipt image using the New Receipt.jpeg template."""
-    tmpl_path = get_template_path(NEW_RECEIPT_CONFIG["template"])
+    tmpl_path = get_template_path(str(NEW_RECEIPT_CONFIG["template"]))
     if not tmpl_path:
         raise FileNotFoundError(f"Could not find {NEW_RECEIPT_CONFIG['template']} in assets directory.")
         
     img = Image.open(tmpl_path).convert("RGBA")
     draw = ImageDraw.Draw(img)
-    cfg = NEW_RECEIPT_CONFIG
+    cfg: Dict[str, Any] = NEW_RECEIPT_CONFIG
+    fonts_cfg: Dict[str, int] = cfg["fonts"]
+    default_font_sz: int = fonts_cfg.get("default", 16)
     
     # 1. Prepare values
     amount_val = int(data.get("amount", 0) or 0)
     dp_val = int(data.get("dp", 0) or 0)
     balance_val = int(data.get("balance", max(0, amount_val - dp_val)) or 0)
     
-    dt_in = parse_iso_date(data.get("checkin", ""))
-    dt_out = parse_iso_date(data.get("checkout", ""))
+    dt_in = parse_iso_date(str(data.get("checkin", "")))
+    dt_out = parse_iso_date(str(data.get("checkout", "")))
     nights = (dt_out - dt_in).days if (dt_in and dt_out and dt_out > dt_in) else int(data.get("nights", data.get("duration_days", 1)) or 1)
     
     visitors = data.get("visitors", [])
-    active_visitors = [v for v in visitors if v.get("name", "").strip()]
+    active_visitors = [v for v in visitors if isinstance(v, dict) and v.get("name", "").strip()]
     guest_name = str(data.get("guest", "")).strip()
     
     count = 0
@@ -550,18 +597,18 @@ def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
     pax_count = str(data.get("total_guests") or count)
     
     now_m = datetime.now(manila_tz)
-    date_issued_str = format_date(data.get("date_issued", "")) or f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}"
+    date_issued_str = format_date(str(data.get("date_issued", ""))) or f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}"
     
     # Average nightly rate
     rate_val = int(amount_val / nights) if nights > 0 and amount_val > 0 else 1800
     
-    amount_in_words_str = data.get("amount_words") or number_to_words_pesos(balance_val if balance_val > 0 else amount_val)
+    amount_in_words_str = str(data.get("amount_words") or number_to_words_pesos(balance_val if balance_val > 0 else amount_val))
 
-    fields_map = {
+    fields_map: Dict[str, str] = {
         "guest_name": str(data.get("guest", "") or (visitors[0].get("name") if visitors else "N/A")),
         "date_issued": date_issued_str,
-        "checkin": format_date(data.get("checkin", "")),
-        "checkout": format_date(data.get("checkout", "")),
+        "checkin": format_date(str(data.get("checkin", ""))),
+        "checkout": format_date(str(data.get("checkout", ""))),
         "pax": f"{pax_count} Pax",
         "qty": f"{nights} Nights" if nights > 1 else f"{nights} Night",
         "rate": f"PHP {rate_val:,}",
@@ -573,40 +620,53 @@ def generate_new_receipt_image(data: Dict[str, Any]) -> Image.Image:
     }
     
     # Draw configured fields sorted by z_index (lower numbers drawn first, higher numbers drawn on top)
-    sorted_fields = sorted(cfg["fields"].items(), key=lambda item: item[1].get("z_index", 0))
+    fields_dict: Dict[str, Any] = cfg["fields"]
+    sorted_fields = sorted(fields_dict.items(), key=lambda item: int(item[1].get("z_index", 0)))
     for field_name, field_cfg in sorted_fields:
         field_value = fields_map.get(field_name, "")
         if not field_value:
             continue
-        f_type = field_cfg.get("font", "default")
-        f_size = cfg["fonts"].get(f_type, cfg["fonts"]["default"])
+        f_type = str(field_cfg.get("font", "default"))
+        f_size = int(fonts_cfg.get(f_type, default_font_sz))
         f_bold = (f_type == "bold" or f_type == "large")
-        f_color = field_cfg.get("fill", "black")
-        bg_col = field_cfg.get("bg_color")
+        f_color = str(field_cfg.get("fill", "black"))
+        bg_col = str(field_cfg["bg_color"]) if "bg_color" in field_cfg and field_cfg["bg_color"] is not None else None
+        max_w = int(field_cfg["max_width"]) if "max_width" in field_cfg and field_cfg["max_width"] is not None else None
         
+        pos_xy: Tuple[int, int] = (int(field_cfg["pos"][0]), int(field_cfg["pos"][1]))
         draw_text_autofit(
-            draw, field_cfg["pos"], field_value,
+            draw, pos_xy, field_value,
             fill=f_color, font_size=f_size,
-            max_width=field_cfg.get("max_width"),
+            max_width=max_w,
             bold=f_bold,
             bg_color=bg_col
         )
         
     # Draw Visitors table (up to 5 rows)
-    v_cfg = cfg["visitor_list"]
+    v_cfg: Dict[str, Any] = cfg["visitor_list"]
     display_visitors = active_visitors if active_visitors else ([{"name": data.get("guest"), "age": ""}] if data.get("guest") else [])
     
-    for i, visitor in enumerate(display_visitors[:v_cfg["max_rows"]]):
-        row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
-        v_name = visitor.get("name", "")
-        v_age = str(visitor.get("age", ""))
+    v_start_x = int(v_cfg["start_pos"][0])
+    v_start_y = int(v_cfg["start_pos"][1])
+    v_y_step = int(v_cfg["y_step"])
+    v_max_rows = int(v_cfg["max_rows"])
+    name_offset = int(v_cfg["columns"]["name"]["offset"])
+    name_max_w = int(v_cfg["columns"]["name"]["max_width"])
+    age_offset = int(v_cfg["columns"]["age"]["offset"])
+    age_max_w = int(v_cfg["columns"]["age"]["max_width"])
+    small_font_sz = int(fonts_cfg.get("small", 13))
+
+    for i, visitor in enumerate(display_visitors[:v_max_rows]):
+        row_y_pos = v_start_y + (i * v_y_step)
+        v_name = str(visitor.get("name", "") or "")
+        v_age = str(visitor.get("age", "") or "")
         
-        name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
-        draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["small"], v_cfg["columns"]["name"]["max_width"])
+        name_pos = (v_start_x + name_offset, row_y_pos)
+        draw_text_autofit(draw, name_pos, v_name, "black", small_font_sz, name_max_w)
         
         if v_age:
-            age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
-            draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["small"], v_cfg["columns"]["age"]["max_width"])
+            age_pos = (v_start_x + age_offset, row_y_pos)
+            draw_text_autofit(draw, age_pos, v_age, "black", small_font_sz, age_max_w)
             
     return img
 
@@ -663,79 +723,122 @@ def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
 
 def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the Authorization image using the standard template."""
-    tmpl_path = get_template_path("authorization.png")
+    tmpl_path = get_template_path("Courtyards new Authorization_pages-to-jpg-0001.jpg")
     if not tmpl_path:
-        raise FileNotFoundError("Could not find authorization.png template in assets directory.")
+        tmpl_path = get_template_path("authorization.png")
+    if not tmpl_path:
+        raise FileNotFoundError("Could not find authorization template in assets directory.")
         
     img = Image.open(tmpl_path).convert("RGBA")
     draw = ImageDraw.Draw(img)
-    cfg = AUTH_CONFIG
+    cfg: Dict[str, Any] = AUTH_CONFIG
+    fonts_cfg: Dict[str, int] = cfg.get("fonts", {})
+    default_font_sz: int = fonts_cfg.get("default", 32)
+    bold_font_sz: int = fonts_cfg.get("bold", 32)
+    check_font_sz: int = fonts_cfg.get("checkbox", 28)
+    check_font = get_font(check_font_sz, bold=True)
+    bold_font = get_font(bold_font_sz, bold=True)
     
-    # 1. Stay duration calculation
-    dt_in = parse_iso_date(data.get("checkin", ""))
-    dt_out = parse_iso_date(data.get("checkout", ""))
-    duration_str = str((dt_out - dt_in).days) if (dt_in and dt_out and dt_out > dt_in) else str(data.get("duration_days", "1"))
-    
-    # 2. Vehicle info
-    v_model = data.get("vehicle_model") or data.get("vehicle", "N/A")
-    v_plate = data.get("vehicle_plate") or "N/A"
-    
-    # If vehicle has combined "Model - Plate", parse it
-    if v_model and " - " in v_model and v_plate in ["N/A", ""]:
-        parts = v_model.split(" - ", 1)
-        v_model, v_plate = parts[0].strip(), parts[1].strip()
-
-    # 3. Main Guest Header
+    # ── Section 1: Lead Guest Information ──
     visitors = data.get("visitors", [])
-    main_guest = data.get("guest") or (visitors[0].get("name") if visitors else "N/A")
-    
+    main_guest = str(data.get("guest") or (visitors[0].get("name") if visitors else "N/A"))
     now_m = datetime.now(manila_tz)
-    field_data = {
-        "current_date": f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}",
-        "guest_header": main_guest,
-        "vehicle_model": v_model,
-        "vehicle_plate": v_plate,
-        "stay_duration": duration_str,
-        "checkin": format_date(data.get("checkin", "")),
-        "checkout": format_date(data.get("checkout", "")),
+    
+    sec1_cfg = cfg["section_1_lead_guest"]
+    sec1_data = {
+        "date_of_application": f"{now_m.strftime('%B')} {now_m.day}, {now_m.year}",
+        "bldg_unit_no": str(data.get("bldg_unit_no") or data.get("unit_no") or data.get("unit") or "4-224"),
+        "lead_guest_name": main_guest,
+        "lead_guest_contact": str(data.get("lead_guest_contact") or data.get("contact_info") or data.get("contact") or data.get("phone") or ""),
+        "arrival_date": format_date(str(data.get("checkin") or data.get("arrival_date") or "")),
+        "departure_date": format_date(str(data.get("checkout") or data.get("departure_date") or "")),
     }
-    
-    for field_name, field_cfg in cfg["fields"].items():
-        field_value = field_data.get(field_name, "N/A")
-        draw_text_autofit(
-            draw, field_cfg["pos"], field_value,
-            fill="black", font_size=cfg["fonts"]["default"],
-            max_width=field_cfg.get("max_width")
-        )
-        
-    # 4. Fill extra visitors table (excluding primary guest, up to 3 extra visitors)
-    v_cfg = cfg["visitor_list"]
-    
-    # Check if primary guest is index 0 in visitors list
+
+    for field_name, field_cfg in sec1_cfg.items():
+        val = sec1_data.get(field_name, "")
+        if not val or (val == "N/A" and field_name == "lead_guest_contact"):
+            continue
+        pos = (int(field_cfg["pos"][0]), int(field_cfg["pos"][1]))
+        max_w = int(field_cfg["max_width"]) if "max_width" in field_cfg and field_cfg["max_width"] is not None else None
+        draw_text_autofit(draw, pos, val, fill="black", font_size=default_font_sz, max_width=max_w)
+
+    # ── Section 2: Guest List (Visitors / Companions Table) ──
+    sec2_cfg = cfg["section_2_guest_list"]
     extra_visitors = []
     if visitors:
-        if len(visitors) > 1 and visitors[0].get("name", "").lower() == main_guest.lower():
+        if len(visitors) > 1 and str(visitors[0].get("name", "")).lower() == main_guest.lower():
             extra_visitors = visitors[1:]
         elif len(visitors) > 1:
             extra_visitors = visitors
-        elif visitors[0].get("name", "").lower() != main_guest.lower():
+        elif str(visitors[0].get("name", "")).lower() != main_guest.lower():
             extra_visitors = visitors
 
-    for i, visitor in enumerate(extra_visitors[:v_cfg["max_rows"]]):
-        row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
-        v_name = visitor.get("name", "")
-        v_age = str(visitor.get("age", ""))
+    v_start_x = int(sec2_cfg["start_pos"][0])
+    v_start_y = int(sec2_cfg["start_pos"][1])
+    v_y_step = int(sec2_cfg["y_step"])
+    v_max_rows = int(sec2_cfg["max_rows"])
+    name_col = sec2_cfg["columns"]["full_name_of_guest"]
+    age_col = sec2_cfg["columns"]["age"]
+    id_col = sec2_cfg["columns"]["type_of_valid_id"]
+
+    for i, visitor in enumerate(extra_visitors[:v_max_rows]):
+        row_y = v_start_y + (i * v_y_step)
+        v_name = str(visitor.get("name", "") or "")
+        v_age = str(visitor.get("age", "") or "")
         v_id = str(visitor.get("id") or visitor.get("id_type", "N/A"))
         
-        name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
-        draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["default"], v_cfg["columns"]["name"]["max_width"])
-        
+        draw_text_autofit(draw, (v_start_x + int(name_col["offset"]), row_y), v_name, "black", default_font_sz, int(name_col["max_width"]))
         if v_age:
-            age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
-            draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["default"], v_cfg["columns"]["age"]["max_width"])
-            
-        id_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["id"]["offset"], row_y_pos)
-        draw_text_autofit(draw, id_pos, v_id, "black", cfg["fonts"]["default"], v_cfg["columns"]["id"]["max_width"])
+            draw_text_autofit(draw, (v_start_x + int(age_col["offset"]), row_y), v_age, "black", default_font_sz, int(age_col["max_width"]))
+        draw_text_autofit(draw, (v_start_x + int(id_col["offset"]), row_y), v_id, "black", default_font_sz, int(id_col["max_width"]))
+
+    # ── Section 3: Vehicle and Pet Information ──
+    sec3_cfg = cfg["section_3_vehicle_and_pet"]
+    v_model = str(data.get("vehicle_model") or data.get("vehicle_type_model") or data.get("vehicle") or "")
+    v_plate = str(data.get("vehicle_plate") or data.get("plate_no") or "")
+    if v_model and " - " in v_model and not v_plate:
+        parts = v_model.split(" - ", 1)
+        v_model, v_plate = parts[0].strip(), parts[1].strip()
+
+    # Vehicle entering check (Yes / No)
+    veh_entering_opt = str(data.get("vehicle_entering") or "").lower().strip()
+    if veh_entering_opt == "yes":
+        has_vehicle = True
+    elif veh_entering_opt == "no":
+        has_vehicle = False
+    else:
+        has_vehicle = bool(v_model and v_model.lower() not in ["n/a", "none", "no", ""] and v_model.strip())
+
+    if has_vehicle:
+        draw.text(sec3_cfg["vehicle_entering_yes"]["pos"], "X", fill="black", font=check_font)
+        if v_model and v_model.lower() not in ["n/a", "none"]:
+            draw_text_autofit(draw, sec3_cfg["vehicle_type_model"]["pos"], v_model, "black", default_font_sz, int(sec3_cfg["vehicle_type_model"]["max_width"]))
+        if v_plate and v_plate.lower() not in ["n/a", "none"]:
+            draw_text_autofit(draw, sec3_cfg["plate_no"]["pos"], v_plate, "black", bold_font_sz, int(sec3_cfg["plate_no"]["max_width"]))
+    else:
+        draw.text(sec3_cfg["vehicle_entering_no"]["pos"], "X", fill="black", font=check_font)
+
+    # Pet accompanying check (Default: NO pets, nothing drawn on pet type/count)
+    pet_opt = str(data.get("pet_accompanying") or data.get("has_pet") or "").lower().strip()
+    has_pet = pet_opt in ["yes", "true", "1"]
+    if has_pet:
+        draw.text(sec3_cfg["pet_accompanying_yes"]["pos"], "X", fill="black", font=check_font)
+        pet_type = str(data.get("pet_type") or "").lower().strip()
+        if "cat" in pet_type or pet_type == "both":
+            draw.text(sec3_cfg["pet_type_cat"]["pos"], "X", fill="black", font=check_font)
+        if "dog" in pet_type or pet_type == "both":
+            draw.text(sec3_cfg["pet_type_dog"]["pos"], "X", fill="black", font=check_font)
+        pet_count = str(data.get("pet_count") or data.get("no_of_pets") or "1")
+        draw.text(sec3_cfg["no_of_pets"]["pos"], pet_count, fill="black", font=get_font(default_font_sz))
+    else:
+        # Default: check "No" and leave Cat, Dog, No. Of Pet empty!
+        draw.text(sec3_cfg["pet_accompanying_no"]["pos"], "X", fill="black", font=check_font)
+
+    # ── Section 5: Acknowledgment and Signatures ──
+    sec5_cfg = cfg["section_5_signatures"]
+    owner_name = str(data.get("owner_name") or data.get("unit_owner_printed_name") or "KRISTINE JOY VALDEZ")
+    draw.text(sec5_cfg["unit_owner_printed_name"]["pos"], owner_name, fill="black", font=bold_font)
+    draw_text_autofit(draw, sec5_cfg["visitor_lead_guest_printed_name"]["pos"], main_guest, "black", bold_font_sz, 600)
 
     return img
 
