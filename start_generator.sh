@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # start_generator.sh
 # Startup script for CK Transient Inn Local Receipt & Authorization Generator
+#./start_generator.sh
 
 set -e
 

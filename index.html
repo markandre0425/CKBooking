@@ -820,6 +820,152 @@
         white-space: nowrap;
       }
     }
+
+    /* ─── DEVICE CHARACTERISTICS: SCREEN SIZE ──────────────────────────── */
+    /* Small Phone Displays (<= 480px) */
+    @media (max-width: 480px) {
+      .calc-banner {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        padding: 10px;
+      }
+
+      .calc-item h3 {
+        font-size: 1.15rem;
+      }
+
+      .visitor-row {
+        grid-template-columns: 1fr 65px 85px 36px;
+        gap: 6px;
+      }
+
+      .parse-actions {
+        flex-wrap: wrap;
+      }
+
+      .parse-actions button {
+        flex: 1 1 calc(50% - 6px);
+      }
+    }
+
+    /* Large Displays (>= 1440px) */
+    @media (min-width: 1440px) {
+      main {
+        max-width: 1560px;
+        grid-template-columns: 560px 1fr;
+        gap: 32px;
+      }
+
+      .preview-stage {
+        top: 24px;
+      }
+    }
+
+    /* ─── DEVICE CHARACTERISTICS: ORIENTATION ──────────────────────────── */
+    /* Landscape Mode on Mobile / Short Displays (height <= 640px) */
+    @media (orientation: landscape) and (max-height: 640px) {
+      header {
+        padding: 6px 14px;
+      }
+
+      .mobile-bottom-bar {
+        padding: 6px 14px calc(6px + env(safe-area-inset-bottom, 6px));
+      }
+
+      .preview-canvas-container {
+        min-height: 260px;
+        max-height: 72vh;
+      }
+
+      .preview-stage canvas {
+        max-height: 65vh;
+      }
+
+      .modal-content {
+        max-height: 94vh;
+      }
+
+      .image-viewer-container img {
+        max-height: 70vh;
+      }
+    }
+
+    /* Portrait Optimization */
+    @media (orientation: portrait) {
+      .preview-stage canvas {
+        max-height: 75vh;
+      }
+    }
+
+    /* ─── USER PREFERENCES: MOTION ─────────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+
+      .toast {
+        animation: none !important;
+      }
+    }
+
+    /* ─── USER PREFERENCES: CONTRAST & FORCED COLORS ───────────────────── */
+    @media (forced-colors: active),
+    (prefers-contrast: more) {
+      :root {
+        --border-color: #94a3b8;
+        --border-focus: #38bdf8;
+      }
+
+      .card,
+      .calc-banner,
+      .preview-stage,
+      input,
+      select,
+      textarea,
+      button {
+        border-width: 2px !important;
+      }
+
+      .segment-btn.active,
+      .tab-btn.active {
+        outline: 2px solid #38bdf8;
+      }
+    }
+
+    /* ─── USER PREFERENCES / HARDWARE: TOUCH VS POINTER ───────────────── */
+    /* Touch-First Devices (Coarse Pointer, No Hover) */
+    @media (hover: none) and (pointer: coarse) {
+
+      button:hover,
+      .btn-primary:hover,
+      .btn-secondary:hover {
+        transform: none !important;
+        box-shadow: none !important;
+      }
+
+      .btn-icon {
+        min-width: 44px;
+        min-height: 44px;
+      }
+    }
+
+    /* Precision Pointer Devices (Mouse / Trackpad) */
+    @media (hover: hover) and (pointer: fine) {
+      .preview-stage canvas {
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .preview-stage canvas:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      }
+    }
   </style>
 </head>
 
@@ -874,8 +1020,11 @@
           <button class="btn-primary" onclick="parseChatText()" style="flex: 1;">
             ✨ Parse & Auto-Fill
           </button>
-          <button class="btn-secondary" onclick="loadSampleText()">
+          <button class="btn-secondary" onclick="loadSampleText()" title="Standard Booking Sample">
             📋 Sample
+          </button>
+          <button class="btn-secondary" onclick="loadSampleWithPet()" title="Booking Sample with Pet & Vehicle">
+            🐾 Sample w/ Pet
           </button>
           <button class="btn-secondary" onclick="clearForm()">
             🔄 Reset
@@ -1272,12 +1421,12 @@
 
       // ── Section 1: Lead Guest Information ──
       section_1_lead_guest: {
-        date_of_application: { pos: [580, 450] },
-        bldg_unit_no: { pos: [1780, 450] },
+        date_of_application: { pos: [580, 460] },
+        bldg_unit_no: { pos: [1780, 460] },
         lead_guest_name: { pos: [580, 540], maxWidth: 800 },
-        lead_guest_contact: { pos: [1880, 540], maxWidth: 450 },
-        arrival_date: { pos: [360, 710] },
-        departure_date: { pos: [1100, 710] }
+        lead_guest_contact: { pos: [1650, 577], maxWidth: 450 },
+        arrival_date: { pos: [400, 730] },
+        departure_date: { pos: [1100, 730] }
       },
 
       // ── Section 2: Guest List (Companions / Visitors Table) ──
@@ -1286,8 +1435,8 @@
         yStep: 60,
         maxRows: 6,
         columns: {
-          full_name_of_guest: { offset: 0, maxWidth: 850 },
-          age: { offset: 1020, maxWidth: 100 },
+          full_name_of_guest: { offset: 50, maxWidth: 850 },
+          age: { offset: 960, maxWidth: 100 },
           type_of_valid_id: { offset: 1210, maxWidth: 800 }
         }
       },
@@ -1295,16 +1444,16 @@
       // ── Section 3: Vehicle and Pet Information ──
       section_3_vehicle_and_pet: {
         // Vehicle Checkboxes & Details
-        vehicle_entering_yes: { pos: [675, 1414] },
-        vehicle_entering_no: { pos: [575, 1414] },
+        vehicle_entering_yes: { pos: [675, 1430] },
+        vehicle_entering_no: { pos: [575, 1430] },
         vehicle_type_model: { pos: [560, 1515], maxWidth: 800 },
-        plate_no: { pos: [400, 1600], maxWidth: 450 },
+        plate_no: { pos: [600, 1600], maxWidth: 450 },
 
         // Pet Checkboxes & Details (Default: No Pets)
-        pet_accompanying_yes: { pos: [1921, 1414] },
-        pet_accompanying_no: { pos: [1821, 1414] },
-        pet_type_cat: { pos: [1728, 1530] },
-        pet_type_dog: { pos: [1828, 1530] },
+        pet_accompanying_yes: { pos: [1925, 1430] },
+        pet_accompanying_no: { pos: [1825, 1430] },
+        pet_type_cat: { pos: [1828, 1530] },
+        pet_type_dog: { pos: [1930, 1530] },
         no_of_pets: { pos: [2160, 1530] }
       },
 
@@ -1478,19 +1627,36 @@
     }
 
     // 7. Autofit Canvas Text Drawing Helper
-    function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false, fill = '#000000', bgColor = null, bgPadding = 2) {
+    function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false, fill = '#000000', bgColor = null, bgPadding = 2, italic = false) {
       if (text === undefined || text === null || text === '') return;
       text = String(text).trim();
       if (text === '') return;
       let size = fontSize;
-      ctx.font = `${bold ? 'bold ' : ''}${size}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
+
+      let weightStr = '400';
+      if (typeof bold === 'number') {
+        weightStr = String(bold);
+      } else if (bold === true) {
+        weightStr = '700';
+      } else if (typeof bold === 'string') {
+        const b = bold.toLowerCase();
+        if (b.includes('bold') || b.includes('700')) weightStr = '700';
+        else if (b.includes('semibold') || b.includes('600')) weightStr = '600';
+        else if (b.includes('medium') || b.includes('500')) weightStr = '500';
+        else if (b.includes('light') || b.includes('300')) weightStr = '300';
+        else if (!isNaN(parseInt(bold, 10))) weightStr = String(parseInt(bold, 10));
+      }
+      const styleStr = (italic || (typeof bold === 'string' && bold.includes('italic'))) ? 'italic ' : '';
+      const getFontStyle = (s) => `${styleStr}${weightStr} ${s}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
+
+      ctx.font = getFontStyle(size);
 
       if (maxWidth) {
         while (size > 9) {
           const width = ctx.measureText(text).width;
           if (width <= maxWidth) break;
           size -= 1;
-          ctx.font = `${bold ? 'bold ' : ''}${size}px ${NEW_RECEIPT_CONFIG.fontFamily}`;
+          ctx.font = getFontStyle(size);
         }
       }
 
@@ -1659,9 +1825,9 @@
       // ── Section 1: Lead Guest Information ──
       drawTextAutofit(ctx, getManilaDateFormatted(), sec1.date_of_application.pos[0], sec1.date_of_application.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, "4-224", sec1.bldg_unit_no.pos[0], sec1.bldg_unit_no.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, mainGuest, sec1.lead_guest_name.pos[0], sec1.lead_guest_name.pos[1], cfg.fontSize, sec1.lead_guest_name.maxWidth);
+      drawTextAutofit(ctx, mainGuest, sec1.lead_guest_name.pos[0], sec1.lead_guest_name.pos[1], 60, sec1.lead_guest_name.maxWidth, false);
       if (contactVal) {
-        drawTextAutofit(ctx, contactVal, sec1.lead_guest_contact.pos[0], sec1.lead_guest_contact.pos[1], cfg.fontSize, sec1.lead_guest_contact.maxWidth);
+        drawTextAutofit(ctx, contactVal, sec1.lead_guest_contact.pos[0], sec1.lead_guest_contact.pos[1], 40 || cfg.fontSize, sec1.lead_guest_contact.maxWidth);
       }
       drawTextAutofit(ctx, formatDate(checkin), sec1.arrival_date.pos[0], sec1.arrival_date.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, formatDate(checkout), sec1.departure_date.pos[0], sec1.departure_date.pos[1], cfg.fontSize);
@@ -1737,7 +1903,7 @@
       // ── Section 5: Acknowledgment and Signatures ──
       ctx.font = `bold ${cfg.fontSize - 2}px ${cfg.fontFamily}`;
       ctx.fillText('KRISTINE JOY VALDEZ', sec5.unit_owner_printed_name.pos[0], sec5.unit_owner_printed_name.pos[1]);
-      drawTextAutofit(ctx, mainGuest, sec5.visitor_lead_guest_printed_name.pos[0], sec5.visitor_lead_guest_printed_name.pos[1], cfg.fontSize - 2, 500);
+      drawTextAutofit(ctx, mainGuest, sec5.visitor_lead_guest_printed_name.pos[0], sec5.visitor_lead_guest_printed_name.pos[1], cfg.fontSize - 1, 500, true);
     }
 
     // 11. Re-render all canvases
@@ -1890,11 +2056,11 @@
 
       // Fill Form Elements
       if (parsedGuest) document.getElementById('inputGuest').value = parsedGuest;
-      const phoneMatch = text.match(/(?:contact|phone|mobile|cell|cel|number|no\.?|cp)[\s:]*([+\d\s\-()]{7,20})/i) ||
-        text.match(/(\+?63[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{2}[\s\-]?\d{3}[\s\-]?\d{4})/);
+      const phoneMatch = rawText.match(/(?:contact|phone|mobile|cell|cel|number|no\.?|cp)[\s:]*([+\d\s\-()]{7,20})/i) ||
+        rawText.match(/(\+?63[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{2}[\s\-]?\d{3}[\s\-]?\d{4})/);
       let parsedContact = phoneMatch ? phoneMatch[1].trim() : '';
       if (!parsedContact) {
-        const emailMatch = text.match(/([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/);
+        const emailMatch = rawText.match(/([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/);
         if (emailMatch) parsedContact = emailMatch[1].trim();
       }
       if (parsedContact && document.getElementById('inputContact')) {
@@ -1904,6 +2070,39 @@
       if (parsedCheckout) document.getElementById('inputCheckout').value = parsedCheckout;
       if (parsedVehicleModel) document.getElementById('inputVehicleModel').value = parsedVehicleModel;
       if (parsedVehiclePlate) document.getElementById('inputVehiclePlate').value = parsedVehiclePlate;
+
+      // Smart Pet Detection
+      const petMatch = rawText.match(/(?:pet|pets|dog|cat)[\s:]*([^\n]+)/i);
+      if (petMatch) {
+        const pText = petMatch[0].toLowerCase();
+        if (/no\s*pet|none|walang\s*pet/i.test(pText)) {
+          if (document.getElementById('selectPetAccompanying')) {
+            document.getElementById('selectPetAccompanying').value = 'no';
+            onPetToggleChange();
+          }
+        } else {
+          if (document.getElementById('selectPetAccompanying')) {
+            document.getElementById('selectPetAccompanying').value = 'yes';
+            if (/cat/i.test(pText) && /dog/i.test(pText)) {
+              document.getElementById('selectPetType').value = 'both';
+            } else if (/cat/i.test(pText)) {
+              document.getElementById('selectPetType').value = 'cat';
+            } else {
+              document.getElementById('selectPetType').value = 'dog';
+            }
+            const countMatch = pText.match(/(\d+)/);
+            if (countMatch && document.getElementById('inputPetCount')) {
+              document.getElementById('inputPetCount').value = countMatch[1];
+            }
+            onPetToggleChange();
+          }
+        }
+      } else {
+        if (document.getElementById('selectPetAccompanying')) {
+          document.getElementById('selectPetAccompanying').value = 'no';
+          onPetToggleChange();
+        }
+      }
 
       if (parsedCheckin && parsedCheckout) {
         const stay = calculateStay(parsedCheckin, parsedCheckout, parsedDp);
@@ -2093,8 +2292,21 @@
     function loadSampleText() {
       document.getElementById('chatInput').value =
         `Guest: Juan Dela Cruz (30) Driver License
+Contact: +63 917 888 9999
 Dates: 2026-05-10 to 2026-05-12
 Vehicle: Toyota Innova - XYZ 9876
+DP: 1000
+Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
+      parseChatText();
+    }
+
+    function loadSampleWithPet() {
+      document.getElementById('chatInput').value =
+        `Guest: Juan Dela Cruz (30) Driver License
+Contact: +63 917 888 9999
+Dates: 2026-05-10 to 2026-05-12
+Vehicle: Toyota Innova - XYZ 9876
+Pet: 1 Dog
 DP: 1000
 Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       parseChatText();
