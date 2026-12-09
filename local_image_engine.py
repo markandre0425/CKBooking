@@ -70,29 +70,6 @@ NEW_RECEIPT_CONFIG = {
     }
 }
 
-# ── CLASSIC RECEIPT CONFIGURATION (Temporarily commented out) ───────────────
-# RECEIPT_CONFIG = {
-#     "fonts": {"default": 25, "header": 30},
-#     "fields": {
-#         "checkin": {"pos": (200, 327), "type": "date"},
-#         "checkout": {"pos": (200, 370), "type": "date"},
-#         "total_guests": {"pos": (200, 415), "type": "text"},
-#         "vehicle": {"pos": (200, 458), "type": "text"},
-#         "amount": {"pos": (610, 863), "type": "currency"},
-#         "dp": {"pos": (610, 1008), "type": "currency"},
-#         "balance": {"pos": (610, 1118), "type": "currency"},
-#     },
-#     "visitor_list": {
-#         "start_pos": (80, 623),
-#         "y_step": 30,
-#         "max_rows": 5,
-#         "columns": {
-#             "name": {"offset": 0, "max_width": 500},
-#             "age": {"offset": 535, "max_width": 60}
-#         }
-#     }
-# }
-
 def number_to_words_pesos(num: int) -> str:
     """Converts a number into English words with Pesos suffix."""
     if num <= 0:
@@ -128,12 +105,12 @@ AUTH_CONFIG = {
     },
     # ── Section 1: Lead Guest Information ──
     "section_1_lead_guest": {
-        "date_of_application": {"pos": (580, 450), "type": "current_date"},
-        "bldg_unit_no": {"pos": (1780, 450), "type": "text"},
-        "lead_guest_name": {"pos": (580, 540), "type": "text", "max_width": 800},
-        "lead_guest_contact": {"pos": (1880, 540), "type": "text", "max_width": 450},
-        "arrival_date": {"pos": (360, 710), "type": "date"},
-        "departure_date": {"pos": (1100, 710), "type": "date"},
+        "date_of_application": {"pos": (580, 460), "type": "current_date"},
+        "bldg_unit_no": {"pos": (1780, 460), "type": "text"},
+        "lead_guest_name": {"pos": (580, 540), "type": "text", "max_width": 800, "font_size": 60},
+        "lead_guest_contact": {"pos": (1650, 577), "type": "text", "max_width": 450, "font_size": 40},
+        "arrival_date": {"pos": (400, 730), "type": "date"},
+        "departure_date": {"pos": (1100, 730), "type": "date"},
     },
     # ── Section 2: Guest List (Visitors / Companions Table) ──
     "section_2_guest_list": {
@@ -141,25 +118,25 @@ AUTH_CONFIG = {
         "y_step": 60,
         "max_rows": 6,
         "columns": {
-            "full_name_of_guest": {"offset": 0, "max_width": 850},
-            "age": {"offset": 1020, "max_width": 100},
+            "full_name_of_guest": {"offset": 50, "max_width": 850},
+            "age": {"offset": 960, "max_width": 100},
             "type_of_valid_id": {"offset": 1210, "max_width": 800}
         }
     },
     # ── Section 3: Vehicle and Pet Information ──
     "section_3_vehicle_and_pet": {
         # Vehicle Checkboxes & Details
-        "vehicle_entering_yes": {"pos": (675, 1414), "type": "checkbox"},
-        "vehicle_entering_no": {"pos": (575, 1414), "type": "checkbox"},
+        "vehicle_entering_yes": {"pos": (675, 1430), "type": "checkbox"},
+        "vehicle_entering_no": {"pos": (575, 1430), "type": "checkbox"},
         "vehicle_type_model": {"pos": (560, 1515), "type": "text", "max_width": 800},
-        "plate_no": {"pos": (400, 1600), "type": "text", "max_width": 450},
+        "plate_no": {"pos": (600, 1600), "type": "text", "max_width": 450},
         
         # Pet Checkboxes & Details (Default: No Pets)
-        "pet_accompanying_yes": {"pos": (1921, 1414), "type": "checkbox"},
-        "pet_accompanying_no": {"pos": (1821, 1414), "type": "checkbox"},
-        "pet_type_cat": {"pos": (1728, 1530), "type": "checkbox"},
-        "pet_type_dog": {"pos": (1828, 1530), "type": "checkbox"},
-        "no_of_pets": {"pos": (2160, 1530), "type": "text"}
+        "pet_accompanying_yes": {"pos": (1925, 1430), "type": "checkbox"},
+        "pet_accompanying_no": {"pos": (1825, 1430), "type": "checkbox"},
+        "pet_type_cat": {"pos": (1828, 1530), "type": "checkbox"},
+        "pet_type_dog": {"pos": (1930, 1530), "type": "checkbox"},
+        "no_of_pets": {"pos": (2255, 1530), "type": "text"}
     },
     # ── Section 5: Acknowledgment and Signatures ──
     "section_5_signatures": {
@@ -257,11 +234,13 @@ def parse_iso_date(date_str: str) -> Optional[datetime]:
     return None
 
 # ── PRICING & RATE CALCULATOR ───────────────────────────────────────────────
-PH_HOLIDAYS_2026 = {
-    "2026-01-01", "2026-01-02", "2026-02-17", "2026-04-02", "2026-04-03",
-    "2026-04-04", "2026-04-09", "2026-05-01", "2026-06-12", "2026-08-31",
-    "2026-11-01", "2026-11-02", "2026-11-30", "2026-12-08", "2026-12-24",
-    "2026-12-25", "2026-12-30", "2026-12-31"
+PH_FIXED_HOLIDAYS = {
+    "01-01", "04-09", "05-01", "06-12", "11-01", "11-02",
+    "11-30", "12-08", "12-24", "12-25", "12-30", "12-31"
+}
+PH_MOVABLE_HOLIDAYS = {
+    "2026-01-02", "2026-02-17", "2026-04-02", "2026-04-03", "2026-04-04", "2026-08-31",
+    "2027-02-06", "2027-03-25", "2027-03-26", "2027-03-27", "2027-08-30"
 }
 
 def is_peak_season(date_obj: datetime) -> bool:
@@ -298,7 +277,7 @@ def calculate_stay_details(checkin_str: str, checkout_str: str, dp: int = 0) -> 
     while curr < dt_out:
         d_str = curr.strftime("%Y-%m-%d")
         is_weekend = curr.weekday() in [4, 5, 6]  # Fri, Sat, Sun
-        is_holiday = d_str in PH_HOLIDAYS_2026
+        is_holiday = curr.strftime("%m-%d") in PH_FIXED_HOLIDAYS or d_str in PH_MOVABLE_HOLIDAYS
         peak = is_peak_season(curr)
         
         if peak or is_weekend or is_holiday:
@@ -439,7 +418,7 @@ def parse_chat_booking_text(raw_text: str) -> Dict[str, Any]:
             pass
 
     # 3. Vehicle parsing
-    veh_match = re.search(r'(?:vehicle|car|van|motorcycle|auto)[\s:]*([^\n\r,;]+)', raw_text, re.IGNORECASE)
+    veh_match = re.search(r'^\s*(?:vehicle|car|van|motorcycle|auto)\s*(?::|\s)\s*([^\n\r,;]+)', raw_text, re.IGNORECASE | re.MULTILINE)
     if veh_match:
         model, plate = parse_vehicle_text(veh_match.group(1))
         result["vehicle_model"] = model
@@ -674,53 +653,6 @@ def generate_receipt_image(data: Dict[str, Any]) -> Image.Image:
     """Generates Receipt image using the primary New Receipt.jpeg template."""
     return generate_new_receipt_image(data)
 
-# ── CLASSIC RECEIPT RENDERER (Temporarily commented out) ────────────────────
-# def generate_classic_receipt_image(data: Dict[str, Any]) -> Image.Image:
-#     tmpl_path = get_template_path("Receipt.png")
-#     if not tmpl_path:
-#         raise FileNotFoundError("Could not find Receipt.png template in assets directory.")
-#         
-#     img = Image.open(tmpl_path).convert("RGBA")
-#     draw = ImageDraw.Draw(img)
-#     cfg = RECEIPT_CONFIG
-#     
-#     fields_map = {
-#         "checkin": format_date(data.get("checkin", "")),
-#         "checkout": format_date(data.get("checkout", "")),
-#         "total_guests": str(data.get("total_guests", "")),
-#         "vehicle": str(data.get("vehicle", "N/A")),
-#         "amount": f"PHP {int(data.get('amount', 0)):,}",
-#         "dp": f"PHP {int(data.get('dp', 0)):,}",
-#         "balance": f"PHP {int(data.get('balance', max(0, int(data.get('amount', 0)) - int(data.get('dp', 0))))):,}"
-#     }
-#     
-#     for field_name, field_cfg in cfg["fields"].items():
-#         field_value = fields_map.get(field_name, "N/A")
-#         draw_text_autofit(
-#             draw, field_cfg["pos"], field_value,
-#             fill="black", font_size=cfg["fonts"]["default"],
-#             max_width=field_cfg.get("max_width")
-#         )
-#         
-#     v_cfg = cfg["visitor_list"]
-#     visitors = data.get("visitors", [])
-#     if not visitors and data.get("guest"):
-#         visitors = [{"name": data.get("guest"), "age": "", "id": "N/A"}]
-#         
-#     for i, visitor in enumerate(visitors[:v_cfg["max_rows"]]):
-#         row_y_pos = v_cfg["start_pos"][1] + (i * v_cfg["y_step"])
-#         v_name = visitor.get("name", "")
-#         v_age = str(visitor.get("age", ""))
-#         
-#         name_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["name"]["offset"], row_y_pos)
-#         draw_text_autofit(draw, name_pos, v_name, "black", cfg["fonts"]["default"], v_cfg["columns"]["name"]["max_width"])
-#         
-#         if v_age:
-#             age_pos = (v_cfg["start_pos"][0] + v_cfg["columns"]["age"]["offset"], row_y_pos)
-#             draw_text_autofit(draw, age_pos, v_age, "black", cfg["fonts"]["default"], v_cfg["columns"]["age"]["max_width"])
-#             
-#     return img
-
 def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     """Generates the Authorization image using the standard template."""
     tmpl_path = get_template_path("Courtyards new Authorization_pages-to-jpg-0001.jpg")
@@ -737,7 +669,6 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     bold_font_sz: int = fonts_cfg.get("bold", 32)
     check_font_sz: int = fonts_cfg.get("checkbox", 28)
     check_font = get_font(check_font_sz, bold=True)
-    bold_font = get_font(bold_font_sz, bold=True)
     
     # ── Section 1: Lead Guest Information ──
     visitors = data.get("visitors", [])
@@ -760,7 +691,8 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
             continue
         pos = (int(field_cfg["pos"][0]), int(field_cfg["pos"][1]))
         max_w = int(field_cfg["max_width"]) if "max_width" in field_cfg and field_cfg["max_width"] is not None else None
-        draw_text_autofit(draw, pos, val, fill="black", font_size=default_font_sz, max_width=max_w)
+        field_font_sz = int(field_cfg.get("font_size", default_font_sz))
+        draw_text_autofit(draw, pos, val, fill="black", font_size=field_font_sz, max_width=max_w)
 
     # ── Section 2: Guest List (Visitors / Companions Table) ──
     sec2_cfg = cfg["section_2_guest_list"]
@@ -837,8 +769,8 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     # ── Section 5: Acknowledgment and Signatures ──
     sec5_cfg = cfg["section_5_signatures"]
     owner_name = str(data.get("owner_name") or data.get("unit_owner_printed_name") or "KRISTINE JOY VALDEZ")
-    draw.text(sec5_cfg["unit_owner_printed_name"]["pos"], owner_name, fill="black", font=bold_font)
-    draw_text_autofit(draw, sec5_cfg["visitor_lead_guest_printed_name"]["pos"], main_guest, "black", bold_font_sz, 600)
+    draw.text(sec5_cfg["unit_owner_printed_name"]["pos"], owner_name, fill="black", font=get_font(40, bold=True))
+    draw_text_autofit(draw, sec5_cfg["visitor_lead_guest_printed_name"]["pos"], main_guest, "black", 40, 500, bold=True)
 
     return img
 

@@ -1,12 +1,11 @@
 // Service Worker for CK Transient Inn Offline Generator PWA
-const CACHE_NAME = 'ck-generator-v11';
+const CACHE_NAME = 'ck-generator-v19';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './assets/New Receipt.jpeg',
   './assets/Courtyards new Authorization_pages-to-jpg-0001.jpg',
-  './assets/payment_qr.jpeg',
   './assets/Logo/CurrentLogo.png',
   './assets/Logo/Icons/CK2 (1) Background Removed.png'
 ];
@@ -34,6 +33,23 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).then((networkResponse) => {
+        if (networkResponse && networkResponse.status === 200) {
+          const responseToCache = networkResponse.clone();
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseToCache);
+          });
+        }
+        return networkResponse;
+      }).catch(() => {
+        return caches.match(event.request).then((r) => r || caches.match('./index.html'));
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) {
@@ -51,10 +67,6 @@ self.addEventListener('fetch', (event) => {
           });
         }
         return networkResponse;
-      }).catch(() => {
-        if (event.request.mode === 'navigate') {
-          return caches.match('./index.html');
-        }
       });
     })
   );

@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#0c121e">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -22,25 +22,41 @@
 
   <style>
     :root {
-      --bg-main: #0c121e;
-      --bg-card: #131b2e;
-      --bg-card-hover: #19233c;
-      --bg-input: #0a0f1a;
-      --border-color: rgba(255, 255, 255, 0.08);
+      color-scheme: dark;
+      accent-color: #14b8a6;
+      --bg-main: #0b1014;
+      --bg-card: #121920;
+      --bg-card-hover: #18222c;
+      --bg-input: #0a0f13;
+      --border-color: rgba(255, 255, 255, 0.09);
       --border-focus: #14b8a6;
       --accent-primary: #14b8a6;
       --accent-primary-hover: #0d9488;
-      --accent-emerald: #10b981;
-      --accent-amber: #f59e0b;
-      --accent-sky: #0284c7;
+      --accent-emerald: #34d399;
+      --accent-amber: #fbbf24;
       --text-main: #f1f5f9;
       --text-muted: #94a3b8;
       --text-dim: #64748b;
       --radius-sm: 8px;
       --radius-md: 12px;
       --radius-lg: 16px;
-      --shadow-card: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
-      --shadow-glow: 0 0 20px rgba(20, 184, 166, 0.25);
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    ::selection {
+      background: rgba(20, 184, 166, 0.3);
+      color: #fff;
+    }
+
+    .ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
     }
 
     * {
@@ -88,18 +104,6 @@
       display: block;
     }
 
-    .brand-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #14b8a6 0%, #0284c7 100%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      box-shadow: var(--shadow-glow);
-    }
-
     .brand-text h1 {
       font-size: 1.1rem;
       font-weight: 700;
@@ -111,33 +115,6 @@
       font-size: 0.72rem;
       color: var(--text-muted);
       font-weight: 500;
-    }
-
-    .header-badges {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      border: 1px solid var(--border-color);
-      background: var(--bg-input);
-      color: var(--text-muted);
-    }
-
-    .badge-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--accent-emerald);
-      box-shadow: 0 0 8px var(--accent-emerald);
     }
 
     /* Mobile Tab Navigation */
@@ -163,7 +140,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
     }
 
     .tab-btn.active {
@@ -189,6 +166,7 @@
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
     }
 
     .card {
@@ -197,6 +175,7 @@
       border-radius: var(--radius-lg);
       padding: 20px;
       box-shadow: var(--shadow-card);
+      min-width: 0;
     }
 
     .card-header {
@@ -213,16 +192,6 @@
       display: flex;
       align-items: center;
       gap: 8px;
-    }
-
-    .card-badge {
-      font-size: 0.7rem;
-      padding: 2px 8px;
-      background: rgba(20, 184, 166, 0.12);
-      border: 1px solid rgba(20, 184, 166, 0.25);
-      color: var(--accent-primary);
-      border-radius: 12px;
-      font-weight: 600;
     }
 
     /* Textarea & Inputs */
@@ -242,16 +211,33 @@
     }
 
     textarea:focus,
-    input:focus {
+    input:focus,
+    select:focus {
       outline: none;
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.2);
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.18);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
     }
 
     .parse-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 10px;
+    }
+
+    .parse-actions button {
+      white-space: nowrap;
+      font-size: 0.8rem;
+      padding: 8px 11px;
+    }
+
+    .parse-actions .btn-primary {
+      flex: 1 1 auto;
     }
 
     button {
@@ -259,7 +245,7 @@
       cursor: pointer;
       border: none;
       border-radius: var(--radius-md);
-      transition: all 0.2s ease;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -272,12 +258,12 @@
       color: #fff;
       padding: 9px 16px;
       font-size: 0.85rem;
-      box-shadow: 0 4px 12px rgba(20, 184, 166, 0.3);
+      border: 1px solid rgba(255, 255, 255, 0.12);
     }
 
     .btn-primary:hover {
+      background: linear-gradient(135deg, #1ad1bc 0%, #0f766e 100%);
       transform: translateY(-1px);
-      box-shadow: 0 6px 16px rgba(20, 184, 166, 0.4);
     }
 
     .btn-secondary {
@@ -309,7 +295,7 @@
     /* Form Fields Grid */
     .form-grid {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 12px;
     }
 
@@ -317,6 +303,7 @@
       display: flex;
       flex-direction: column;
       gap: 5px;
+      min-width: 0;
     }
 
     .form-group.full {
@@ -363,9 +350,14 @@
     input[type="date"]::-webkit-calendar-picker-indicator {
       cursor: pointer;
       opacity: 0.85;
-      filter: invert(0.8) sepia(100%) saturate(300%) hue-rotate(130deg);
-      padding: 2px 4px;
+      width: 16px;
+      height: 16px;
+      padding: 2px;
       border-radius: 4px;
+      background: var(--accent-primary);
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat center / contain;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='2'/%3E%3Cline x1='16' y1='2' x2='16' y2='6'/%3E%3Cline x1='8' y1='2' x2='8' y2='6'/%3E%3Cline x1='3' y1='10' x2='21' y2='10'/%3E%3C/svg%3E") no-repeat center / contain;
+      forced-color-adjust: none;
       transition: opacity 0.2s, transform 0.2s;
     }
 
@@ -382,13 +374,24 @@
 
     /* Financial Summary Card */
     .calc-banner {
-      background: linear-gradient(135deg, rgba(20, 184, 166, 0.08) 0%, rgba(2, 132, 199, 0.08) 100%);
-      border: 1px solid rgba(20, 184, 166, 0.2);
+      background: var(--bg-card);
+      border: 1px solid rgba(20, 184, 166, 0.25);
       border-radius: var(--radius-md);
       padding: 12px 16px;
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
       align-items: center;
+    }
+
+    .calc-item {
+      border-right: 1px solid var(--border-color);
+      padding-right: 10px;
+    }
+
+    .calc-item:last-child {
+      border-right: none;
+      padding-right: 0;
     }
 
     .calc-item p {
@@ -399,10 +402,11 @@
     }
 
     .calc-item h3 {
-      font-size: 1.1rem;
+      font-size: 1.05rem;
       font-weight: 700;
       color: #fff;
       font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     .calc-item h3.highlight {
@@ -433,11 +437,33 @@
       font-size: 0.8rem;
     }
 
+    .pax-control {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .pax-control input {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      font-weight: 600;
+    }
+
+    .pax-step-btn {
+      width: 36px;
+      flex-shrink: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      line-height: 1;
+    }
+
     /* Right Preview Stage */
     .preview-stage {
       display: flex;
       flex-direction: column;
       gap: 16px;
+      min-width: 0;
     }
 
     .preview-header {
@@ -482,10 +508,12 @@
     }
 
     .preview-canvas-container {
-      background: var(--bg-card);
+      background-color: var(--bg-card);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+      background-size: 18px 18px;
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
-      padding: 24px;
+      padding: 20px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -508,63 +536,48 @@
       display: none;
     }
 
+    .preview-status {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      font-weight: 500;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .preview-status.error {
+      color: #fca5a5;
+    }
+
     /* Toast Notification */
     .toast {
       position: fixed;
       bottom: 24px;
       right: 24px;
-      background: #1e293b;
+      background: #141d25;
       border: 1px solid var(--accent-primary);
       color: #fff;
-      padding: 12px 20px;
+      padding: 11px 16px;
       border-radius: var(--radius-md);
-      font-size: 0.9rem;
+      font-size: 0.85rem;
       font-weight: 600;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), var(--shadow-glow);
+      box-shadow: var(--shadow-card);
       display: flex;
       align-items: center;
       gap: 10px;
       transform: translateY(100px);
       opacity: 0;
-      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       z-index: 100;
+    }
+
+    #toastIcon {
+      display: inline-flex;
+      color: var(--accent-emerald);
     }
 
     .toast.show {
       transform: translateY(0);
       opacity: 1;
-    }
-
-    /* iOS Install Modal */
-    .ios-install-modal {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      background: rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      z-index: 200;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-
-    .ios-install-modal.show {
-      display: flex;
-    }
-
-    .ios-install-card {
-      background: #131b2e;
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 22px;
-      max-width: 360px;
-      width: 100%;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), var(--shadow-glow);
-      animation: modalSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     @keyframes modalSlideUp {
@@ -579,71 +592,40 @@
       }
     }
 
-    .ios-install-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-bottom: 1px solid var(--border-color);
-      padding-bottom: 12px;
-    }
-
-    .ios-install-step {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 10px;
-      font-size: 0.85rem;
-      color: #cbd5e1;
-      background: var(--bg-input);
-      padding: 10px 12px;
-      border-radius: var(--radius-md);
-      border: 1px solid var(--border-color);
-    }
-
-    .step-num {
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      background: var(--accent-primary);
-      color: #0c121e;
-      font-weight: 800;
-      font-size: 0.75rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-
     /* Tap & Hold Image Viewer Modal */
-    .image-viewer-modal {
-      display: none;
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      bottom: 0;
+    dialog.image-viewer-modal {
+      margin: auto;
+      padding: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      max-width: 480px;
+      width: calc(100% - 32px);
+      max-height: calc(100dvh - 32px);
+      overflow: visible;
+    }
+
+    dialog.image-viewer-modal:modal {
+      overscroll-behavior: contain;
+    }
+
+    dialog.image-viewer-modal::backdrop {
       background: rgba(10, 15, 26, 0.88);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
-      z-index: 300;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      overflow-y: auto;
-    }
-
-    .image-viewer-modal.show {
-      display: flex;
+      overflow: hidden;
+      overscroll-behavior: contain;
     }
 
     .image-viewer-container {
-      background: #131b2e;
+      background: var(--bg-card);
       border: 1px solid var(--border-color);
       border-radius: var(--radius-lg);
       padding: 16px;
-      max-width: 480px;
       width: 100%;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9), var(--shadow-glow);
+      max-height: calc(100dvh - 32px);
+      overflow-y: auto;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -712,7 +694,7 @@
       }
 
       main {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         padding: 12px 14px;
         gap: 16px;
       }
@@ -826,17 +808,26 @@
     @media (max-width: 480px) {
       .calc-banner {
         grid-template-columns: repeat(2, 1fr);
-        gap: 8px;
-        padding: 10px;
+        gap: 10px;
+        padding: 10px 12px;
+      }
+
+      .calc-item {
+        border-right: none;
+        padding-right: 0;
       }
 
       .calc-item h3 {
-        font-size: 1.15rem;
+        font-size: 1.05rem;
       }
 
       .visitor-row {
         grid-template-columns: 1fr 65px 85px 36px;
         gap: 6px;
+      }
+
+      .form-grid {
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .parse-actions {
@@ -848,16 +839,26 @@
       }
     }
 
+    @media (min-width: 1025px) {
+      .preview-stage {
+        position: sticky;
+        top: 82px;
+        align-self: start;
+      }
+
+      .preview-canvas-container canvas {
+        max-height: calc(100vh - 200px);
+        width: auto;
+        max-width: 100%;
+      }
+    }
+
     /* Large Displays (>= 1440px) */
     @media (min-width: 1440px) {
       main {
         max-width: 1560px;
         grid-template-columns: 560px 1fr;
         gap: 32px;
-      }
-
-      .preview-stage {
-        top: 24px;
       }
     }
 
@@ -879,10 +880,6 @@
 
       .preview-stage canvas {
         max-height: 65vh;
-      }
-
-      .modal-content {
-        max-height: 94vh;
       }
 
       .image-viewer-container img {
@@ -958,18 +955,43 @@
     /* Precision Pointer Devices (Mouse / Trackpad) */
     @media (hover: hover) and (pointer: fine) {
       .preview-stage canvas {
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        transition: box-shadow 0.2s ease;
+        cursor: pointer;
       }
 
       .preview-stage canvas:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+      }
+
+      .preview-stage canvas:focus-visible {
+        outline: 2px solid var(--border-focus);
+        outline-offset: 4px;
       }
     }
   </style>
 </head>
 
 <body>
+
+  <svg style="display:none" aria-hidden="true">
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-check-square" viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24"><circle cx="11" cy="4" r="1.5"/><circle cx="18" cy="8" r="1.5"/><circle cx="20" cy="14" r="1.5"/><circle cx="5" cy="8" r="1.5"/><path d="M9 10a5 5 0 0 1 6.5 4.5c0 2.5-1.5 4.5-4.5 4.5s-5-2-5-4.5c0-2 1.2-3.8 3-4.5z"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-form" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+  </svg>
 
   <header>
     <div class="brand">
@@ -979,26 +1001,15 @@
         <p>Receipt & Gate Authorization Generator</p>
       </div>
     </div>
-    <!-- <div class="header-badges">
-      <button class="btn-secondary" id="btnInstallPwa"
-        style="display: none; padding: 5px 12px; font-size: 0.75rem; border-color: var(--accent-primary); color: var(--accent-primary);"
-        onclick="installPwa()">
-        📲 Install App
-      </button>
-      <div class="badge" id="statusBadge">
-        <span class="badge-dot"></span>
-        <span id="statusText">Client Ready</span>
-      </div>
-    </div> -->
   </header>
 
   <!-- Mobile Tab Switcher -->
   <nav class="mobile-nav-tabs">
     <button class="tab-btn active" id="tabFormBtn" onclick="switchMobileView('form')">
-      📝 Form Input
+      <svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg> Form Input
     </button>
     <button class="tab-btn" id="tabPreviewBtn" onclick="switchMobileView('preview')">
-      🖼️ Live Preview
+      <svg class="ico" aria-hidden="true"><use href="#i-image"/></svg> Live Preview
     </button>
   </nav>
 
@@ -1010,24 +1021,24 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">
-            <span>💬 Smart Chat Parser</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-chat"/></svg>
+            <span>Smart Chat Parser</span>
           </div>
-          <span class="card-badge">Auto-Fill</span>
         </div>
-        <textarea id="chatInput"
+        <textarea id="chatInput" aria-label="Booking chat message"
           placeholder="Paste booking message from Messenger or Viber here...&#10;e.g.&#10;Guest: Juan Dela Cruz (30) Driver License&#10;Dates: 2026-05-10 to 2026-05-12&#10;Vehicle: Toyota Innova - XYZ 9876&#10;DP: 1000"></textarea>
         <div class="parse-actions">
-          <button class="btn-primary" onclick="parseChatText()" style="flex: 1;">
-            ✨ Parse & Auto-Fill
+          <button class="btn-primary" onclick="parseChatText()">
+            <svg class="ico" aria-hidden="true"><use href="#i-check-square"/></svg> Parse & Auto-Fill
           </button>
           <button class="btn-secondary" onclick="loadSampleText()" title="Standard Booking Sample">
-            📋 Sample
+            <svg class="ico" aria-hidden="true"><use href="#i-clipboard"/></svg> Sample
           </button>
           <button class="btn-secondary" onclick="loadSampleWithPet()" title="Booking Sample with Pet & Vehicle">
-            🐾 Sample w/ Pet
+            <svg class="ico" aria-hidden="true"><use href="#i-paw"/></svg> Sample w/ Pet
           </button>
           <button class="btn-secondary" onclick="clearForm()">
-            🔄 Reset
+            <svg class="ico" aria-hidden="true"><use href="#i-rotate"/></svg> Reset
           </button>
         </div>
       </div>
@@ -1056,62 +1067,70 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">
-            <span>📋 Booking Details</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-form"/></svg>
+            <span>Booking Details</span>
           </div>
         </div>
 
         <div class="form-grid">
           <div class="form-group">
-            <label>Primary Guest Name</label>
+            <label for="inputGuest">Primary Guest Name</label>
             <input type="text" id="inputGuest" placeholder="Full name of primary guest" oninput="onFormChange()">
           </div>
 
           <div class="form-group">
-            <label>Guest Contact Info (Phone / Email)</label>
+            <label for="inputContact">Guest Contact Info (Phone / Email)</label>
             <input type="text" id="inputContact" placeholder="e.g. +63 912 345 6789" oninput="onFormChange()">
           </div>
 
           <div class="form-group full">
-            <label>⚡ Quick Stay Presets (Standard 2:00 PM In · 12:00 PM Out)</label>
+            <label for="selectDatePreset">Quick Stay Presets (Standard 2:00 PM In · 12:00 PM Out)</label>
             <select id="selectDatePreset" onchange="applyDatePreset(this.value)">
-              <option value="today_1n">📅 Today → Tomorrow (1 Night · 22h Stay)</option>
-              <option value="today_2n">📅 Today → 2 Nights</option>
-              <option value="today_3n">📅 Today → 3 Nights</option>
-              <option value="tomorrow_1n">📅 Tomorrow → +1 Night</option>
-              <option value="tomorrow_2n">📅 Tomorrow → +2 Nights</option>
-              <option value="this_weekend">🏖️ This Weekend (Fri → Sun, 2 Nights)</option>
-              <option value="next_weekend">🏖️ Next Weekend (Fri → Sun, 2 Nights)</option>
-              <option value="custom">✏️ Custom / Manual Dates</option>
+              <option value="today_1n">Today → Tomorrow (1 Night · 22h Stay)</option>
+              <option value="today_2n">Today → 2 Nights</option>
+              <option value="today_3n">Today → 3 Nights</option>
+              <option value="tomorrow_1n">Tomorrow → +1 Night</option>
+              <option value="tomorrow_2n">Tomorrow → +2 Nights</option>
+              <option value="this_weekend">This Weekend (Fri → Sun, 2 Nights)</option>
+              <option value="next_weekend">Next Weekend (Fri → Sun, 2 Nights)</option>
+              <option value="custom">Custom / Manual Dates</option>
             </select>
           </div>
 
           <div class="form-group">
-            <label>Date Issued</label>
+            <label for="inputDateIssued">Date Issued</label>
             <input type="date" id="inputDateIssued" onclick="if(this.showPicker) this.showPicker()"
               onchange="onFormChange()">
           </div>
 
           <div class="form-group">
-            <label>No. of Pax (Auto)</label>
-            <input type="text" id="inputPax" readonly value="1 Pax"
-              style="background: rgba(20, 184, 166, 0.08); color: #5eead4; cursor: default; border-color: rgba(20, 184, 166, 0.25);"
-              title="Auto-calculated from Primary Guest + Companions">
+            <label for="inputPax">No. of Pax</label>
+            <div class="pax-control">
+              <button type="button" class="btn-icon pax-step-btn" id="btnPaxMinus" onclick="stepPax(-1)"
+                aria-label="Decrease number of pax">−</button>
+              <input type="text" id="inputPax" value="1 Pax" placeholder="Auto"
+                oninput="onManualPaxChange()"
+                style="background: rgba(20, 184, 166, 0.08); color: #5eead4; border-color: rgba(20, 184, 166, 0.25);"
+                title="Auto-calculated from guests, or tap −/+ or type to override">
+              <button type="button" class="btn-icon pax-step-btn" id="btnPaxPlus" onclick="stepPax(1)"
+                aria-label="Increase number of pax">+</button>
+            </div>
           </div>
 
           <div class="form-group">
-            <label>Check-in Date</label>
+            <label for="inputCheckin">Check-in Date</label>
             <input type="date" id="inputCheckin" onclick="if(this.showPicker) this.showPicker()"
               onchange="onDateChange()">
           </div>
 
           <div class="form-group">
-            <label>Check-out Date</label>
+            <label for="inputCheckout">Check-out Date</label>
             <input type="date" id="inputCheckout" onclick="if(this.showPicker) this.showPicker()"
               onchange="onDateChange()">
           </div>
 
           <div class="form-group">
-            <label>🚗 Vehicle Entering?</label>
+            <label for="selectVehicleEntering">Vehicle Entering?</label>
             <select id="selectVehicleEntering" onchange="onFormChange()">
               <option value="auto" selected>Auto (Based on Model/Plate)</option>
               <option value="yes">Yes (Vehicle Entering)</option>
@@ -1120,7 +1139,7 @@
           </div>
 
           <div class="form-group">
-            <label>🐾 Pet Accompanying?</label>
+            <label for="selectPetAccompanying">Pet Accompanying?</label>
             <select id="selectPetAccompanying" onchange="onPetToggleChange()">
               <option value="no" selected>No (Standard - No Pets)</option>
               <option value="yes">Yes (Pet Accompanying)</option>
@@ -1128,47 +1147,47 @@
           </div>
 
           <div class="form-group">
-            <label>Vehicle Model / Type</label>
+            <label for="inputVehicleModel">Vehicle Model / Type</label>
             <input type="text" id="inputVehicleModel" placeholder="e.g. Toyota Innova" oninput="onFormChange()">
           </div>
 
           <div class="form-group">
-            <label>Vehicle Plate No.</label>
+            <label for="inputVehiclePlate">Vehicle Plate No.</label>
             <input type="text" id="inputVehiclePlate" placeholder="e.g. ABC 1234 or N/A" oninput="onFormChange()">
           </div>
 
           <div class="form-group" id="groupPetType" style="display: none;">
-            <label>Pet Type</label>
+            <label for="selectPetType">Pet Type</label>
             <select id="selectPetType" onchange="onFormChange()">
-              <option value="dog" selected>🐶 Dog</option>
-              <option value="cat">🐱 Cat</option>
-              <option value="both">🐶🐱 Both</option>
+              <option value="dog" selected>Dog</option>
+              <option value="cat">Cat</option>
+              <option value="both">Both (Dog & Cat)</option>
             </select>
           </div>
 
           <div class="form-group" id="groupPetCount" style="display: none;">
-            <label>No. of Pets</label>
+            <label for="inputPetCount">No. of Pets</label>
             <input type="number" id="inputPetCount" min="1" max="5" value="1" oninput="onFormChange()">
           </div>
 
           <div class="form-group">
-            <label>Total Amount (PHP)</label>
+            <label for="inputAmount">Total Amount (PHP)</label>
             <input type="number" id="inputAmount" value="1500" placeholder="1500" oninput="onManualAmountChange()">
           </div>
 
           <div class="form-group">
-            <label>Downpayment (PHP)</label>
+            <label for="inputDp">Downpayment (PHP)</label>
             <input type="number" id="inputDp" value="0" placeholder="0" oninput="onManualAmountChange()">
           </div>
 
           <div class="form-group full">
-            <label>Security Deposit</label>
+            <label for="inputSecurityDeposit">Security Deposit</label>
             <input type="text" id="inputSecurityDeposit" value="PHP 0" placeholder="e.g. PHP 0 or PHP 1,000"
               oninput="onFormChange()">
           </div>
 
           <div class="form-group full">
-            <label>Amount in Words (Optional Override)</label>
+            <label for="inputAmountWords">Amount in Words (Optional Override)</label>
             <input type="text" id="inputAmountWords" placeholder="Auto-generated in words" oninput="onFormChange()">
           </div>
         </div>
@@ -1178,10 +1197,11 @@
       <div class="card">
         <div class="card-header">
           <div class="card-title">
-            <span>👥 Visitors / Companions</span>
+            <svg class="ico" aria-hidden="true"><use href="#i-users"/></svg>
+            <span>Visitors / Companions</span>
           </div>
           <button class="btn-secondary" style="padding: 4px 10px; font-size: 0.75rem;" onclick="addVisitorRow()">
-            + Add Row
+            <svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg> Add Row
           </button>
         </div>
 
@@ -1198,41 +1218,43 @@
       <div class="preview-header">
         <div class="segmented-control">
           <button class="segment-btn active" id="btnViewNewReceipt" onclick="setDocType('new_receipt')">
-            ✨ Receipt
+            <svg class="ico" aria-hidden="true"><use href="#i-receipt"/></svg> Receipt
           </button>
-          <!-- Classic Receipt (Temporarily commented out)
-          <button class="segment-btn" id="btnViewClassicReceipt" onclick="setDocType('classic_receipt')">
-            📄 Classic Receipt
-          </button>
-          -->
           <button class="segment-btn" id="btnViewAuth" onclick="setDocType('auth')">
-            🛡️ Authorization
+            <svg class="ico" aria-hidden="true"><use href="#i-shield"/></svg> Authorization
           </button>
         </div>
 
         <div class="preview-actions">
           <button class="btn-primary" onclick="copyImageToClipboard()" title="Copy PNG to Clipboard">
-            📋 Copy
+            <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy
           </button>
           <button class="btn-secondary" onclick="downloadImage()" title="Download PNG">
-            💾 Save
+            <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Save
           </button>
           <button class="btn-secondary" id="btnShare" onclick="shareImage()" title="Share to Messenger/Apps">
-            📤 Share
+            <svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Share
+          </button>
+          <button class="btn-secondary" id="btnAddCalendar" onclick="openGoogleCalendar()" title="Add Booking to Google Calendar">
+            <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg> Calendar
           </button>
         </div>
       </div>
 
       <div class="preview-canvas-container">
+        <div id="previewStatus" class="preview-status" role="status">Loading document template…</div>
         <!-- Render Canvas for New Receipt (768x1024) -->
-        <canvas id="newReceiptCanvas" class="canvas-active" onclick="showImageViewerModal()"
+        <canvas id="newReceiptCanvas" class="canvas-active" role="button" tabindex="0"
+          aria-label="Live Receipt preview (press Enter to view full size)"
+          onclick="showImageViewerModal()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showImageViewerModal();}"
           title="Tap to view full-size / Tap & hold to save"></canvas>
-        <!-- Render Canvas for Authorization (1000x1250) -->
-        <canvas id="authCanvas" class="canvas-hidden" onclick="showImageViewerModal()"
+        <!-- Render Canvas for Authorization (2550x3900) -->
+        <canvas id="authCanvas" class="canvas-hidden" role="button" tabindex="0"
+          aria-label="Live Gate Authorization preview (press Enter to view full size)"
+          onclick="showImageViewerModal()"
+          onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showImageViewerModal();}"
           title="Tap to view full-size / Tap & hold to save"></canvas>
-        <!-- Classic Receipt Canvas (Temporarily commented out)
-        <canvas id="classicReceiptCanvas" class="canvas-hidden"></canvas>
-        -->
       </div>
 
     </div>
@@ -1241,90 +1263,60 @@
   <!-- Mobile Sticky Bottom Action Bar -->
   <div class="mobile-bottom-bar" id="mobileBottomBar">
     <button class="btn-primary" onclick="copyImageToClipboard()" title="Copy PNG to Clipboard">
-      📋 Copy
+      <svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg> Copy
     </button>
     <button class="btn-secondary" onclick="shareImage()" title="Share to Messenger/Viber">
-      📤 Share
+      <svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Share
     </button>
     <button class="btn-secondary" onclick="downloadImage()" title="Save Image">
-      💾 Save
+      <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Save
     </button>
     <button class="btn-secondary" id="mobileToggleViewBtn" onclick="toggleMobileView()" title="Toggle Form / Preview"
+      aria-label="Switch to Live Preview"
       style="max-width: 48px; padding: 10px 0;">
-      🖼️
+      <svg class="ico" aria-hidden="true"><use id="mobileToggleViewIcon" href="#i-image"/></svg>
     </button>
   </div>
 
-  <div class="toast" id="toast">
-    <span id="toastIcon">✅</span>
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span id="toastIcon"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>
     <span id="toastMessage">Image copied to clipboard!</span>
   </div>
 
-  <!-- iOS Install Instructions Modal -->
-  <div class="ios-install-modal" id="iosInstallModal" onclick="if(event.target===this) hideIosInstallModal()">
-    <div class="ios-install-card">
-      <div class="ios-install-header">
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <img src="assets/Logo/Icons/CK2%20(1)%20Background%20Removed.png" alt="CK Logo"
-            style="width: 32px; height: 32px; border-radius: 8px;">
-          <strong style="color: #fff; font-size: 1rem;">Install CK Generator</strong>
-        </div>
-        <button class="btn-icon" onclick="hideIosInstallModal()" style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
-      </div>
-      <p style="font-size: 0.85rem; color: var(--text-muted); margin: 12px 0 16px 0; line-height: 1.5;">
-        Install this app on your iPhone home screen for full-screen view and offline access:
-      </p>
-      <div class="ios-install-step">
-        <span class="step-num">1</span>
-        <span>Tap the Safari <strong>Share button</strong> <span style="font-size: 1.1rem;">⬆️</span> at the bottom of
-          your screen</span>
-      </div>
-      <div class="ios-install-step">
-        <span class="step-num">2</span>
-        <span>Scroll down and tap <strong>"Add to Home Screen"</strong> <span style="font-size: 1.1rem;">➕</span></span>
-      </div>
-      <div class="ios-install-step">
-        <span class="step-num">3</span>
-        <span>Tap <strong>"Add"</strong> in the top-right corner</span>
-      </div>
-      <button class="btn-primary" style="width: 100%; margin-top: 18px; justify-content: center; padding: 12px;"
-        onclick="hideIosInstallModal()">
-        Got it!
-      </button>
-    </div>
-  </div>
-
   <!-- Tap & Hold Image Viewer Modal for iOS & Mobile -->
-  <div class="image-viewer-modal" id="imageViewerModal" onclick="if(event.target===this) hideImageViewerModal()">
+  <dialog class="image-viewer-modal" id="imageViewerModal" closedby="any" aria-labelledby="imageViewerTitle">
     <div class="image-viewer-container">
       <div class="image-viewer-header">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 1.1rem;">🖼️</span>
-          <strong id="imageViewerTitle" style="color: #fff; font-size: 0.95rem;">Receipt Preview</strong>
+          <svg class="ico" aria-hidden="true" style="color: var(--accent-primary);"><use href="#i-image"/></svg>
+          <h1 id="imageViewerTitle" style="color: #fff; font-size: 0.95rem; font-weight: 700; margin: 0;">Receipt Preview</h1>
         </div>
-        <button class="btn-icon" onclick="hideImageViewerModal()"
+        <button type="button" class="btn-icon" onclick="hideImageViewerModal()" aria-label="Close preview" autofocus
           style="font-size: 1.1rem; padding: 4px 8px;">✕</button>
       </div>
 
       <div class="image-viewer-instruction">
-        <span>👇 <strong>Tap & hold</strong> image to <strong>Copy</strong> or <strong>Save to Photos</strong></span>
+        <span><strong>Tap & hold</strong> image to <strong>Copy</strong> or <strong>Save to Photos</strong></span>
       </div>
 
       <img id="imageViewerImg" class="image-viewer-img" alt="Generated Document" />
 
       <div class="image-viewer-actions">
-        <button class="btn-primary" onclick="downloadImage()">
-          💾 Save Image
+        <button type="button" class="btn-primary" onclick="downloadImage()">
+          <svg class="ico" aria-hidden="true"><use href="#i-download"/></svg> Save Image
         </button>
-        <button class="btn-secondary" onclick="shareImage()">
-          📤 Share
+        <button type="button" class="btn-secondary" onclick="shareImage()">
+          <svg class="ico" aria-hidden="true"><use href="#i-share"/></svg> Share
         </button>
-        <button class="btn-secondary" style="max-width: 60px;" onclick="hideImageViewerModal()">
+        <button type="button" class="btn-secondary" onclick="openGoogleCalendar()" title="Add to Google Calendar" aria-label="Add to Google Calendar" style="max-width: 48px;">
+          <svg class="ico" aria-hidden="true"><use href="#i-calendar"/></svg>
+        </button>
+        <button type="button" class="btn-secondary" style="max-width: 60px;" onclick="hideImageViewerModal()" aria-label="Close preview">
           ✕
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <script>
     /* ==========================================================================
@@ -1332,11 +1324,13 @@
        ========================================================================== */
 
     // 1. Holiday Table & Peak Season Rules
-    const PH_HOLIDAYS_2026 = new Set([
-      "2026-01-01", "2026-01-02", "2026-02-17", "2026-04-02", "2026-04-03",
-      "2026-04-04", "2026-04-09", "2026-05-01", "2026-06-12", "2026-08-31",
-      "2026-11-01", "2026-11-02", "2026-11-30", "2026-12-08", "2026-12-24",
-      "2026-12-25", "2026-12-30", "2026-12-31"
+    const PH_FIXED_HOLIDAYS = new Set([
+      "01-01", "04-09", "05-01", "06-12", "11-01", "11-02",
+      "11-30", "12-08", "12-24", "12-25", "12-30", "12-31"
+    ]);
+    const PH_MOVABLE_HOLIDAYS = new Set([
+      "2026-01-02", "2026-02-17", "2026-04-02", "2026-04-03", "2026-04-04", "2026-08-31",
+      "2027-02-06", "2027-03-25", "2027-03-26", "2027-03-27", "2027-08-30"
     ]);
 
     function isPeakSeason(dateObj) {
@@ -1386,32 +1380,6 @@
       }
     };
 
-    // ─── CLASSIC RECEIPT CONFIGURATION (Temporarily commented out) ─────────
-    /*
-    const CLASSIC_RECEIPT_CONFIG = {
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-      fontSize: 25,
-      fields: {
-        checkin: { pos: [200, 327] },
-        checkout: { pos: [200, 370] },
-        total_guests: { pos: [200, 415] },
-        vehicle: { pos: [200, 458] },
-        amount: { pos: [610, 863] },
-        dp: { pos: [610, 1008] },
-        balance: { pos: [610, 1118] }
-      },
-      visitorList: {
-        startPos: [80, 623],
-        yStep: 30,
-        maxRows: 5,
-        columns: {
-          name: { offset: 0, maxWidth: 500 },
-          age: { offset: 535, maxWidth: 60 }
-        }
-      }
-    };
-    */
-
     // ─── GATE AUTHORIZATION CONFIGURATION (2550 x 3900) ──────────────────────
     const AUTH_CONFIG = {
       fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
@@ -1454,7 +1422,7 @@
         pet_accompanying_no: { pos: [1825, 1430] },
         pet_type_cat: { pos: [1828, 1530] },
         pet_type_dog: { pos: [1930, 1530] },
-        no_of_pets: { pos: [2160, 1530] }
+        no_of_pets: { pos: [2255, 1530] }
       },
 
       // ── Section 5: Acknowledgment and Signatures ──
@@ -1467,10 +1435,8 @@
     // 3. State & Asset Preloading
     let currentDocType = 'new_receipt';
     let newReceiptImg = new Image();
-    let classicReceiptImg = new Image();
     let authImg = new Image();
     let newReceiptLoaded = false;
-    let classicReceiptLoaded = false;
     let authLoaded = false;
 
     // Visitors Array
@@ -1478,19 +1444,52 @@
       { name: '', age: '', id: '' },
       { name: '', age: '', id: '' }
     ];
+    let manualPax = null;
+
+    let newReceiptError = false;
+    let authError = false;
+
+    function updatePreviewStatus() {
+      const statusEl = document.getElementById('previewStatus');
+      if (!statusEl) return;
+      const isAuth = currentDocType === 'auth';
+      const loaded = isAuth ? authLoaded : newReceiptLoaded;
+      const failed = isAuth ? authError : newReceiptError;
+      if (loaded) {
+        statusEl.style.display = 'none';
+      } else if (failed) {
+        statusEl.style.display = 'block';
+        statusEl.className = 'preview-status error';
+        statusEl.textContent = 'Could not load template image. Check assets/ and reload.';
+      } else {
+        statusEl.style.display = 'block';
+        statusEl.className = 'preview-status';
+        statusEl.textContent = 'Loading document template…';
+      }
+    }
 
     // Initialize images
     function preloadAssets() {
       newReceiptImg.src = 'assets/New Receipt.jpeg';
       newReceiptImg.onload = () => {
         newReceiptLoaded = true;
+        updatePreviewStatus();
         renderNewReceipt();
+      };
+      newReceiptImg.onerror = () => {
+        newReceiptError = true;
+        updatePreviewStatus();
       };
 
       authImg.src = 'assets/Courtyards new Authorization_pages-to-jpg-0001.jpg';
       authImg.onload = () => {
         authLoaded = true;
+        updatePreviewStatus();
         renderAuth();
+      };
+      authImg.onerror = () => {
+        authError = true;
+        updatePreviewStatus();
       };
     }
 
@@ -1520,7 +1519,7 @@
 
         const dayOfWeek = curr.getDay(); // 0: Sun, 5: Fri, 6: Sat
         const isWeekend = (dayOfWeek === 5 || dayOfWeek === 6 || dayOfWeek === 0);
-        const isHoliday = PH_HOLIDAYS_2026.has(dateStr);
+        const isHoliday = PH_FIXED_HOLIDAYS.has(`${m}-${d}`) || PH_MOVABLE_HOLIDAYS.has(dateStr);
         const peak = isPeakSeason(curr);
 
         if (peak || isWeekend || isHoliday) {
@@ -1589,13 +1588,12 @@
     }
 
     function getManilaDateFormatted() {
-      const now = new Date();
-      const months = ['January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December'];
-      const month = months[now.getMonth()];
-      const day = now.getDate();
-      const year = now.getFullYear();
-      return `${month} ${day}, ${year}`;
+      return new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Manila',
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric'
+      }).format(new Date());
     }
 
     // 6.1 Automatic No. of Pax Calculation (Primary Guest + Companions)
@@ -1619,11 +1617,40 @@
       return `${count} Pax`;
     }
 
+    function getEffectivePax() {
+      if (manualPax && manualPax.trim() !== '') {
+        return /^\d+$/.test(manualPax.trim()) ? `${manualPax.trim()} Pax` : manualPax.trim();
+      }
+      return getCalculatedPax();
+    }
+
     function updatePaxField() {
       const paxEl = document.getElementById('inputPax');
-      if (paxEl) {
+      if (paxEl && manualPax === null) {
         paxEl.value = getCalculatedPax();
       }
+    }
+
+    function stepPax(delta) {
+      const current = parseInt(getEffectivePax(), 10) || 1;
+      const next = Math.max(1, Math.min(20, current + delta));
+      manualPax = `${next} Pax`;
+      const paxEl = document.getElementById('inputPax');
+      if (paxEl) paxEl.value = manualPax;
+      renderNewReceipt();
+      renderAuth();
+    }
+
+    function onManualPaxChange() {
+      const paxEl = document.getElementById('inputPax');
+      const raw = paxEl ? paxEl.value.trim() : '';
+      if (!raw) {
+        manualPax = null;
+      } else {
+        manualPax = /^\d+$/.test(raw) ? `${raw} Pax` : raw;
+      }
+      renderNewReceipt();
+      renderAuth();
     }
 
     // 7. Autofit Canvas Text Drawing Helper
@@ -1692,7 +1719,7 @@
       const balance = Math.max(0, amount - dp);
       const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'PHP 0';
 
-      const paxStr = getCalculatedPax();
+      const paxStr = getEffectivePax();
 
       const stayStats = calculateStay(checkin, checkout, dp);
       const nights = stayStats.nights;
@@ -1749,52 +1776,6 @@
       }
     }
 
-    /*
-    // 9. Render Classic Receipt Canvas (assets/Receipt.png)
-    function renderClassicReceipt() {
-      const canvas = document.getElementById('classicReceiptCanvas');
-      if (!canvas || !classicReceiptLoaded) return;
-      const ctx = canvas.getContext('2d');
-
-      canvas.width = classicReceiptImg.naturalWidth || classicReceiptImg.width;
-      canvas.height = classicReceiptImg.naturalHeight || classicReceiptImg.height;
-
-      ctx.drawImage(classicReceiptImg, 0, 0);
-
-      const checkin = document.getElementById('inputCheckin').value;
-      const checkout = document.getElementById('inputCheckout').value;
-      const guest = document.getElementById('inputGuest').value;
-      const vehicleModel = document.getElementById('inputVehicleModel').value;
-      const vehiclePlate = document.getElementById('inputVehiclePlate').value;
-      const amount = parseInt(document.getElementById('inputAmount').value || 0, 10);
-      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
-      const balance = Math.max(0, amount - dp);
-
-      const vehicleCombined = vehicleModel ? (vehiclePlate && vehiclePlate !== 'N/A' ? `${vehicleModel} - ${vehiclePlate}` : vehicleModel) : 'N/A';
-      const activeVisitors = visitors.filter(v => v.name.trim() !== '');
-      const totalGuestsStr = String(activeVisitors.length || (guest ? '1' : ''));
-
-      const cfg = CLASSIC_RECEIPT_CONFIG;
-      drawTextAutofit(ctx, formatDate(checkin), cfg.fields.checkin.pos[0], cfg.fields.checkin.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, formatDate(checkout), cfg.fields.checkout.pos[0], cfg.fields.checkout.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, totalGuestsStr, cfg.fields.total_guests.pos[0], cfg.fields.total_guests.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, vehicleCombined, cfg.fields.vehicle.pos[0], cfg.fields.vehicle.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, `PHP ${amount.toLocaleString()}`, cfg.fields.amount.pos[0], cfg.fields.amount.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, `PHP ${dp.toLocaleString()}`, cfg.fields.dp.pos[0], cfg.fields.dp.pos[1], cfg.fontSize);
-      drawTextAutofit(ctx, `PHP ${balance.toLocaleString()}`, cfg.fields.balance.pos[0], cfg.fields.balance.pos[1], cfg.fontSize);
-
-      let list = activeVisitors.length > 0 ? activeVisitors : (guest ? [{ name: guest, age: '', id: 'N/A' }] : []);
-      const vCfg = cfg.visitorList;
-      for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
-        const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
-        drawTextAutofit(ctx, list[i].name, vCfg.startPos[0] + vCfg.columns.name.offset, rowY, cfg.fontSize, vCfg.columns.name.maxWidth);
-        if (list[i].age) {
-          drawTextAutofit(ctx, list[i].age, vCfg.startPos[0] + vCfg.columns.age.offset, rowY, cfg.fontSize, vCfg.columns.age.maxWidth);
-        }
-      }
-    }
-    */
-
     // 10. Render Authorization Canvas (assets/Courtyards new Authorization_pages-to-jpg-0001.jpg)
     function renderAuth() {
       const canvas = document.getElementById('authCanvas');
@@ -1827,7 +1808,7 @@
       drawTextAutofit(ctx, "4-224", sec1.bldg_unit_no.pos[0], sec1.bldg_unit_no.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, mainGuest, sec1.lead_guest_name.pos[0], sec1.lead_guest_name.pos[1], 60, sec1.lead_guest_name.maxWidth, false);
       if (contactVal) {
-        drawTextAutofit(ctx, contactVal, sec1.lead_guest_contact.pos[0], sec1.lead_guest_contact.pos[1], 40 || cfg.fontSize, sec1.lead_guest_contact.maxWidth);
+        drawTextAutofit(ctx, contactVal, sec1.lead_guest_contact.pos[0], sec1.lead_guest_contact.pos[1], 40, sec1.lead_guest_contact.maxWidth);
       }
       drawTextAutofit(ctx, formatDate(checkin), sec1.arrival_date.pos[0], sec1.arrival_date.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, formatDate(checkout), sec1.departure_date.pos[0], sec1.departure_date.pos[1], cfg.fontSize);
@@ -1883,6 +1864,7 @@
       const petAccompanyingOpt = (document.getElementById('selectPetAccompanying') ? document.getElementById('selectPetAccompanying').value : 'no');
       const hasPet = (petAccompanyingOpt === 'yes');
 
+      ctx.font = `bold ${cfg.checkFontSize}px ${cfg.fontFamily}`;
       if (hasPet) {
         ctx.fillText('X', sec3.pet_accompanying_yes.pos[0], sec3.pet_accompanying_yes.pos[1]);
         const petType = (document.getElementById('selectPetType') ? document.getElementById('selectPetType').value : 'dog');
@@ -1901,7 +1883,7 @@
       }
 
       // ── Section 5: Acknowledgment and Signatures ──
-      ctx.font = `bold ${40}px ${cfg.fontFamily}`;
+      ctx.font = `bold 40px ${cfg.fontFamily}`;
       ctx.fillText('KRISTINE JOY VALDEZ', sec5.unit_owner_printed_name.pos[0], sec5.unit_owner_printed_name.pos[1]);
       drawTextAutofit(ctx, mainGuest, sec5.visitor_lead_guest_printed_name.pos[0], sec5.visitor_lead_guest_printed_name.pos[1], 40, 500, true);
     }
@@ -1935,28 +1917,55 @@
         if (btnAuth) btnAuth.classList.add('active');
         if (canvasAuth) canvasAuth.className = 'canvas-active';
       }
+      if (typeof history !== 'undefined' && history.replaceState) {
+        history.replaceState(null, '', currentDocType === 'auth' ? '#auth' : '#receipt');
+      }
+      updatePreviewStatus();
     }
 
     // 13. Visitor Table UI Manager
     function renderVisitorRows() {
       const container = document.getElementById('visitorsList');
-      container.innerHTML = '';
 
-      visitors.forEach((v, index) => {
+      const rows = visitors.map((v, index) => {
         const row = document.createElement('div');
         row.className = 'visitor-row';
-        row.innerHTML = `
-          <input type="text" placeholder="Full Name" value="${v.name}" oninput="onVisitorChange(${index}, 'name', this.value)">
-          <input type="text" placeholder="Age" value="${v.age}" oninput="onVisitorChange(${index}, 'age', this.value)">
-          <input type="text" placeholder="ID Type" value="${v.id}" oninput="onVisitorChange(${index}, 'id', this.value)">
-          <button class="btn-icon" onclick="removeVisitorRow(${index})" title="Remove">✕</button>
-        `;
-        container.appendChild(row);
+
+        const fields = [
+          ['name', 'Full Name', v.name],
+          ['age', 'Age', v.age],
+          ['id', 'ID Type', v.id]
+        ];
+        for (const [key, placeholder, val] of fields) {
+          const input = document.createElement('input');
+          input.type = 'text';
+          input.placeholder = placeholder;
+          input.value = val || '';
+          if (typeof input.setAttribute === 'function') {
+            input.setAttribute('aria-label', `${placeholder} (Guest ${index + 1})`);
+          }
+          input.addEventListener('input', (e) => onVisitorChange(index, key, e.target.value));
+          row.appendChild(input);
+        }
+
+        const btn = document.createElement('button');
+        btn.className = 'btn-icon';
+        btn.title = 'Remove';
+        btn.textContent = '✕';
+        if (typeof btn.setAttribute === 'function') {
+          btn.setAttribute('aria-label', `Remove guest ${index + 1}`);
+        }
+        btn.addEventListener('click', () => removeVisitorRow(index));
+        row.appendChild(btn);
+
+        return row;
       });
+
+      container.replaceChildren(...rows);
     }
 
     function addVisitorRow() {
-      if (visitors.length < 5) {
+      if (visitors.length < 7) {
         visitors.push({ name: '', age: '', id: '' });
         renderVisitorRows();
       }
@@ -1980,6 +1989,7 @@
     function parseChatText() {
       const rawText = document.getElementById('chatInput').value;
       if (!rawText.trim()) return;
+      manualPax = null;
 
       const lines = rawText.split('\n').map(l => l.trim()).filter(l => l.length > 0);
       let parsedGuest = '';
@@ -2008,7 +2018,7 @@
         parsedAmount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
       }
 
-      const vehicleMatch = rawText.match(/(?:vehicle|car|plate|model)[\s:]*([^\n]+)/i);
+      const vehicleMatch = rawText.match(/^(?:vehicle|car|plate|model)\s*(?::|\s)\s*([^\n]+)/im);
       if (vehicleMatch) {
         const vText = vehicleMatch[1].trim();
         if (vText.includes(' - ')) {
@@ -2036,9 +2046,9 @@
           continue;
         }
 
-        if (/^(?:visitors|companion|guests|additional guests)[\s:]*/i.test(line)) {
+        if (/^(?:visitors?|companions?|guests|additional guests)[\s:]*/i.test(line)) {
           inVisitorBlock = true;
-          const after = line.replace(/^(?:visitors|companion|guests|additional guests)[\s:]*/i, '').trim();
+          const after = line.replace(/^(?:visitors?|companions?|guests|additional guests)[\s:]*/i, '').trim();
           if (after) {
             splitNames(after).forEach(sub => parsedVisitors.push(parseSingleVisitorString(sub)));
           }
@@ -2046,7 +2056,7 @@
         }
 
         if (inVisitorBlock) {
-          if (/^(?:dates|vehicle|amount|dp|rate|total|price|note)[\s:]/i.test(line)) {
+          if (/^(?:dates|vehicle|car|plate|model|contact|phone|mobile|pet|pets|dog|cat|amount|dp|rate|total|price|note)[\s:]/i.test(line)) {
             inVisitorBlock = false;
           } else {
             splitNames(line).forEach(sub => parsedVisitors.push(parseSingleVisitorString(sub)));
@@ -2055,24 +2065,27 @@
       }
 
       // Fill Form Elements
-      if (parsedGuest) document.getElementById('inputGuest').value = parsedGuest;
-      const phoneMatch = rawText.match(/(?:contact|phone|mobile|cell|cel|number|no\.?|cp)[\s:]*([+\d\s\-()]{7,20})/i) ||
+      document.getElementById('inputGuest').value = parsedGuest;
+      const phoneMatch = rawText.match(/^(?:contact|phone|mobile|cell|cel|number|no\.?|cp)\s*(?::|\s)\s*([+\d\s\-()]{7,20})/im) ||
         rawText.match(/(\+?63[\s\-]?9\d{2}[\s\-]?\d{3}[\s\-]?\d{4}|09\d{2}[\s\-]?\d{3}[\s\-]?\d{4})/);
       let parsedContact = phoneMatch ? phoneMatch[1].trim() : '';
       if (!parsedContact) {
         const emailMatch = rawText.match(/([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/);
         if (emailMatch) parsedContact = emailMatch[1].trim();
       }
-      if (parsedContact && document.getElementById('inputContact')) {
+      if (document.getElementById('inputContact')) {
         document.getElementById('inputContact').value = parsedContact;
       }
       if (parsedCheckin) document.getElementById('inputCheckin').value = parsedCheckin;
       if (parsedCheckout) document.getElementById('inputCheckout').value = parsedCheckout;
-      if (parsedVehicleModel) document.getElementById('inputVehicleModel').value = parsedVehicleModel;
-      if (parsedVehiclePlate) document.getElementById('inputVehiclePlate').value = parsedVehiclePlate;
+      document.getElementById('inputVehicleModel').value = parsedVehicleModel;
+      document.getElementById('inputVehiclePlate').value = parsedVehiclePlate;
+      if (document.getElementById('selectVehicleEntering')) {
+        document.getElementById('selectVehicleEntering').value = 'auto';
+      }
 
       // Smart Pet Detection
-      const petMatch = rawText.match(/(?:pet|pets|dog|cat)[\s:]*([^\n]+)/i);
+      const petMatch = rawText.match(/^(?:pet|pets|dog|cat)\s*(?::|\s)\s*([^\n]+)/im);
       if (petMatch) {
         const pText = petMatch[0].toLowerCase();
         if (/no\s*pet|none|walang\s*pet/i.test(pText)) {
@@ -2113,15 +2126,17 @@
       document.getElementById('inputDp').value = parsedDp || 0;
 
       if (parsedVisitors.length > 0) {
-        visitors = parsedVisitors.slice(0, 5);
+        visitors = parsedVisitors.slice(0, 7);
       } else if (parsedGuest) {
         visitors = [{ name: parsedGuest, age: '', id: 'N/A' }];
+      } else {
+        visitors = [{ name: '', age: '', id: '' }];
       }
 
       renderVisitorRows();
       updateFinancialBanner();
       updatePreviews();
-      showToast('✨ Text parsed and form auto-filled!');
+      showToast('Text parsed and form auto-filled!');
 
       // On mobile devices, auto-switch to preview to instantly view the generated receipt
       if (window.innerWidth <= 1024) {
@@ -2155,7 +2170,7 @@
     }
 
     // 14. Quick Date Presets Handler
-    function applyDatePreset(presetKey) {
+    function applyDatePreset(presetKey, silent = false) {
       if (!presetKey || presetKey === 'custom') return;
 
       const now = new Date();
@@ -2188,14 +2203,16 @@
         checkoutDate = addDays(now, 3);
       } else if (presetKey === 'this_weekend') {
         const day = now.getDay(); // 0: Sun, 5: Fri, 6: Sat
-        let daysToFri = 0;
-        if (day === 5) daysToFri = 0;
-        else if (day === 6) daysToFri = -1;
-        else if (day === 0) daysToFri = -2;
-        else daysToFri = 5 - day;
-
-        checkinDate = addDays(now, daysToFri);
-        checkoutDate = addDays(checkinDate, 2); // Fri to Sun (2 nights)
+        if (day === 6) {
+          checkinDate = now;
+          checkoutDate = addDays(now, 1); // Sat to Sun (1 night)
+        } else if (day === 0) {
+          checkinDate = addDays(now, 5); // Next Fri to Sun (2 nights)
+          checkoutDate = addDays(checkinDate, 2);
+        } else {
+          checkinDate = addDays(now, 5 - day);
+          checkoutDate = addDays(checkinDate, 2); // Fri to Sun (2 nights)
+        }
       } else if (presetKey === 'next_weekend') {
         const day = now.getDay();
         let daysToNextFri = (5 - day + 7) % 7;
@@ -2209,7 +2226,9 @@
         document.getElementById('inputCheckin').value = formatDateISO(checkinDate);
         document.getElementById('inputCheckout').value = formatDateISO(checkoutDate);
         onDateChange(false);
-        showToast('📅 Applied: ' + presetKey.replace(/_/g, ' ').toUpperCase() + ' (2PM in · 12PM out)');
+        if (!silent) {
+          showToast('Applied: ' + presetKey.replace(/_/g, ' ').toUpperCase() + ' (2PM in · 12PM out)');
+        }
       }
     }
 
@@ -2326,25 +2345,24 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       document.getElementById('inputDp').value = '0';
       document.getElementById('inputSecurityDeposit').value = 'PHP 0';
       document.getElementById('inputAmountWords').value = '';
-      const presetEl = document.getElementById('selectDatePreset');
-      if (presetEl) presetEl.value = 'today_1n';
-      applyDatePreset('today_1n');
+      manualPax = null;
       visitors = [{ name: '', age: '', id: '' }, { name: '', age: '', id: '' }];
       renderVisitorRows();
       updatePaxField();
-      showToast('🔄 Form reset');
+      const presetEl = document.getElementById('selectDatePreset');
+      if (presetEl) presetEl.value = 'today_1n';
+      applyDatePreset('today_1n', true);
+      showToast('Form reset');
     }
 
     // 17. Export & Action Handlers
     function getActiveCanvas() {
       if (currentDocType === 'new_receipt') return document.getElementById('newReceiptCanvas');
-      if (currentDocType === 'classic_receipt') return document.getElementById('classicReceiptCanvas');
       return document.getElementById('authCanvas');
     }
 
     function getDocTypeName() {
       if (currentDocType === 'new_receipt') return 'New_Receipt';
-      if (currentDocType === 'classic_receipt') return 'Classic_Receipt';
       return 'Gate_Authorization';
     }
 
@@ -2357,12 +2375,16 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
 
       if (titleEl) titleEl.textContent = title || `${getDocTypeName().replace('_', ' ')} Preview`;
       if (img) img.src = canvas.toDataURL('image/png');
-      if (modal) modal.classList.add('show');
+      if (modal && typeof modal.showModal === 'function' && !modal.open) {
+        modal.showModal();
+      }
     }
 
     function hideImageViewerModal() {
       const modal = document.getElementById('imageViewerModal');
-      if (modal) modal.classList.remove('show');
+      if (modal && typeof modal.close === 'function' && modal.open) {
+        modal.close();
+      }
     }
 
     async function copyImageToClipboard() {
@@ -2378,7 +2400,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
           if (blob) {
             const item = new ClipboardItem({ 'image/png': blob });
             await navigator.clipboard.write([item]);
-            showToast(`📋 ${getDocTypeName().replace('_', ' ')} copied to clipboard!`);
+            showToast(`${getDocTypeName().replace('_', ' ')} copied to clipboard!`);
             return;
           }
         } catch (err) {
@@ -2389,7 +2411,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       // On iOS Safari / Chrome or when programmatic clipboard write is restricted:
       // Open the high-res Tap & Hold modal for 100% native iOS Copy & Save!
       showImageViewerModal('Tap & Hold to Copy');
-      showToast('📱 Tap & hold the image below ➔ Copy');
+      showToast('Tap & hold the image below to Copy');
     }
 
     async function downloadImage() {
@@ -2423,7 +2445,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
 
         // iOS Chrome / Fallback: Open image modal where user can tap & hold -> Save to Photos
         showImageViewerModal('Save to Photos');
-        showToast('📱 Tap & hold image ➔ Save to Photos');
+        showToast('Tap & hold image to Save to Photos');
         return;
       }
 
@@ -2434,7 +2456,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      showToast(`💾 Downloaded ${filename}`);
+      showToast(`Downloaded ${filename}`);
     }
 
     async function shareImage() {
@@ -2446,7 +2468,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       try {
         const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
         if (!blob) {
-          showToast('⚠️ Failed to generate image blob.');
+          showToast('Failed to generate image blob.');
           return;
         }
 
@@ -2458,7 +2480,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
             title: `CK Transient Inn ${getDocTypeName().replace('_', ' ')}`,
             text: `Here is the ${getDocTypeName().replace('_', ' ')} for ${guestName.replace(/_/g, ' ')}.`
           });
-          showToast('📤 Shared successfully!');
+          showToast('Shared successfully!');
           return;
         }
       } catch (err) {
@@ -2467,7 +2489,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
 
       // If Web Share Level 2 file sharing is not supported (e.g. iOS Chrome), open the Tap & Hold modal
       showImageViewerModal('Share / Save Image');
-      showToast('📱 Tap & hold image ➔ Share / Save');
+      showToast('Tap & hold image to Share / Save');
     }
 
     // 18. Mobile View Switcher
@@ -2479,6 +2501,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       const btnForm = document.getElementById('tabFormBtn');
       const btnPreview = document.getElementById('tabPreviewBtn');
       const toggleBtn = document.getElementById('mobileToggleViewBtn');
+      const toggleIcon = document.getElementById('mobileToggleViewIcon');
 
       if (view === 'form') {
         panel.classList.remove('mobile-hide');
@@ -2486,8 +2509,13 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
         if (btnForm) btnForm.classList.add('active');
         if (btnPreview) btnPreview.classList.remove('active');
         if (toggleBtn) {
-          toggleBtn.textContent = '🖼️';
+          if (toggleIcon && typeof toggleIcon.setAttribute === 'function') {
+            toggleIcon.setAttribute('href', '#i-image');
+          }
           toggleBtn.title = 'Switch to Live Preview';
+          if (typeof toggleBtn.setAttribute === 'function') {
+            toggleBtn.setAttribute('aria-label', 'Switch to Live Preview');
+          }
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
       } else {
@@ -2496,8 +2524,13 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
         if (btnPreview) btnPreview.classList.add('active');
         if (btnForm) btnForm.classList.remove('active');
         if (toggleBtn) {
-          toggleBtn.textContent = '📝';
+          if (toggleIcon && typeof toggleIcon.setAttribute === 'function') {
+            toggleIcon.setAttribute('href', '#i-edit');
+          }
           toggleBtn.title = 'Switch to Form Input';
+          if (typeof toggleBtn.setAttribute === 'function') {
+            toggleBtn.setAttribute('aria-label', 'Switch to Form Input');
+          }
         }
         updatePreviews();
         window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2522,56 +2555,196 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       }, 2500);
     }
 
-    // 20. PWA Install & Service Worker
-    let deferredPrompt;
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      const installBtn = document.getElementById('btnInstallPwa');
-      if (installBtn) installBtn.style.display = 'inline-flex';
-    });
+    // 20. Google Calendar & Deep-Link Helpers
+    function buildBookingDeepLink(baseUrl) {
+      const target = baseUrl || 'https://markandre0425.github.io/CKBooking/';
+      const params = new URLSearchParams();
+      const val = (id) => {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '').trim() : '';
+      };
 
-    function showIosInstallModal() {
-      const modal = document.getElementById('iosInstallModal');
-      if (modal) modal.classList.add('show');
-    }
+      const guest = val('inputGuest');
+      const contact = val('inputContact');
+      const checkin = val('inputCheckin');
+      const checkout = val('inputCheckout');
+      const amount = val('inputAmount');
+      const dp = val('inputDp');
+      const vehicle = val('inputVehicleModel');
+      const plate = val('inputVehiclePlate');
 
-    function hideIosInstallModal() {
-      const modal = document.getElementById('iosInstallModal');
-      if (modal) modal.classList.remove('show');
-    }
+      if (guest) params.set('guest', guest);
+      if (contact) params.set('contact', contact);
+      if (checkin) params.set('checkin', checkin);
+      if (checkout) params.set('checkout', checkout);
+      if (amount) params.set('amount', amount);
+      if (dp && dp !== '0') params.set('dp', dp);
+      if (vehicle) params.set('vehicle', vehicle);
+      if (plate) params.set('plate', plate);
 
-    function installPwa() {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        deferredPrompt.userChoice.then((choiceResult) => {
-          if (choiceResult.outcome === 'accepted') {
-            showToast('📱 CK Generator installed to home screen!');
-          }
-          deferredPrompt = null;
-          const installBtn = document.getElementById('btnInstallPwa');
-          if (installBtn) installBtn.style.display = 'none';
-        });
-      } else {
-        // Show iOS step-by-step install guide modal
-        showIosInstallModal();
+      const compList = visitors
+        .filter((v) => v.name && v.name.trim())
+        .map((v) => `${v.name.trim()}${v.age ? ` (${v.age.trim()})` : ''}${v.id && v.id !== 'N/A' ? ` ${v.id.trim()}` : ''}`);
+      if (compList.length > 0) params.set('companions', compList.join(', '));
+      if (manualPax) {
+        const paxNum = parseInt(manualPax, 10);
+        params.set('pax', isNaN(paxNum) ? manualPax : String(paxNum));
       }
+      params.set('doc', currentDocType === 'auth' ? 'auth' : 'receipt');
+
+      const qs = params.toString();
+      return qs ? `${target}?${qs}` : target;
     }
 
-    function checkPwaInstallState() {
-      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    function buildGoogleCalendarUrl() {
+      const val = (id) => {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '').trim() : '';
+      };
+      const guest = val('inputGuest') || 'Guest';
+      const contact = val('inputContact');
+      const checkin = val('inputCheckin');
+      const checkout = val('inputCheckout');
+      const vehicle = val('inputVehicleModel');
+      const plate = val('inputVehiclePlate');
+      const amount = parseInt(val('inputAmount') || '0', 10) || 0;
+      const dp = parseInt(val('inputDp') || '0', 10) || 0;
+      const balance = Math.max(0, amount - dp);
 
-      const installBtn = document.getElementById('btnInstallPwa');
-      if (installBtn) {
-        if (!isStandalone) {
-          installBtn.style.display = 'inline-flex';
-        } else {
-          installBtn.style.display = 'none';
+      const namedVisitors = visitors.filter((v) => v.name && v.name.trim());
+      let guestSummary = namedVisitors.length > 0
+        ? namedVisitors.map((v) => `${v.name.trim()}${v.age ? ` (${v.age.trim()})` : ''}`).join('; ')
+        : guest;
+      if (namedVisitors.length > 0 && !namedVisitors.some((v) => v.name.trim().toLowerCase() === guest.toLowerCase())) {
+        guestSummary = `${guest}; ${guestSummary}`;
+      }
+
+      const vehicleStr = vehicle
+        ? (plate && plate.toLowerCase() !== 'n/a' ? `${vehicle} - ${plate}` : vehicle)
+        : 'Not provided';
+      const deepLink = buildBookingDeepLink();
+
+      const details = [
+        contact ? `Contact: ${contact}` : null,
+        `Vehicle: ${vehicleStr}`,
+        `Pax: ${getEffectivePax()}`,
+        `Amount: PHP ${amount.toLocaleString()}`,
+        `DP: PHP ${dp.toLocaleString()}`,
+        `Balance: PHP ${balance.toLocaleString()}`,
+        '',
+        `Open in CK Generator: ${deepLink}`
+      ].filter((line) => line !== null).join('\n');
+
+      const params = new URLSearchParams({
+        action: 'TEMPLATE',
+        text: `Booking: ${guestSummary}`,
+        ctz: 'Asia/Manila',
+        location: 'The Courtyards Condominium, Unit 4-224, Baguio City',
+        details
+      });
+
+      if (checkin && checkout) {
+        const dIn = checkin.replace(/-/g, '');
+        const dOut = checkout.replace(/-/g, '');
+        params.set('dates', `${dIn}T140000/${dOut}T120000`);
+      }
+
+      return `https://calendar.google.com/calendar/render?${params.toString()}`;
+    }
+
+    function openGoogleCalendar() {
+      const checkin = document.getElementById('inputCheckin').value;
+      const checkout = document.getElementById('inputCheckout').value;
+      if (!checkin || !checkout) {
+        showToast('Select check-in and check-out dates first');
+        return;
+      }
+      const url = buildGoogleCalendarUrl();
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast('Opening Google Calendar event draft');
+    }
+
+    function applyQueryParams(searchStr) {
+      const raw = searchStr !== undefined
+        ? searchStr
+        : (typeof location !== 'undefined' ? location.search : '');
+      if (!raw) return false;
+
+      const params = new URLSearchParams(raw);
+      const keys = ['guest', 'contact', 'checkin', 'checkout', 'amount', 'dp', 'vehicle', 'plate', 'companions', 'pax', 'doc'];
+      if (!keys.some((k) => params.has(k))) return false;
+
+      const guest = (params.get('guest') || '').trim();
+      const contact = (params.get('contact') || '').trim();
+      const checkin = normalizeDate((params.get('checkin') || '').trim());
+      const checkout = normalizeDate((params.get('checkout') || '').trim());
+      const amountNum = parseInt((params.get('amount') || '').replace(/,/g, ''), 10);
+      const dpNum = parseInt((params.get('dp') || '0').replace(/,/g, ''), 10) || 0;
+      const vehicle = (params.get('vehicle') || '').trim();
+      const plate = (params.get('plate') || '').trim();
+      const companions = (params.get('companions') || '').trim();
+      const paxParam = (params.get('pax') || '').trim();
+      const doc = (params.get('doc') || '').trim().toLowerCase();
+
+      if (guest) document.getElementById('inputGuest').value = guest;
+      if (document.getElementById('inputContact')) document.getElementById('inputContact').value = contact;
+      const checkoutEl = document.getElementById('inputCheckout');
+      if (checkin) {
+        document.getElementById('inputCheckin').value = checkin;
+        const dIn = new Date(checkin + 'T00:00:00');
+        if (!isNaN(dIn) && checkoutEl) {
+          const nextDay = new Date(dIn);
+          nextDay.setDate(nextDay.getDate() + 1);
+          const pad = n => String(n).padStart(2, '0');
+          checkoutEl.min = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
         }
       }
+      if (checkout && checkoutEl) checkoutEl.value = checkout;
+      if (checkin || checkout) {
+        const presetEl = document.getElementById('selectDatePreset');
+        if (presetEl) presetEl.value = 'custom';
+      }
+      document.getElementById('inputVehicleModel').value = vehicle;
+      document.getElementById('inputVehiclePlate').value = plate;
+      document.getElementById('inputDp').value = dpNum;
+
+      if (!isNaN(amountNum) && amountNum > 0) {
+        document.getElementById('inputAmount').value = amountNum;
+      } else if (checkin && checkout) {
+        document.getElementById('inputAmount').value = calculateStay(checkin, checkout, dpNum).totalAmount;
+      }
+
+      if (companions) {
+        const parsedCompanions = splitNames(companions).map((sub) => parseSingleVisitorString(sub));
+        if (guest && !parsedCompanions.some((v) => v.name.toLowerCase() === guest.toLowerCase())) {
+          parsedCompanions.unshift({ name: guest, age: '', id: 'N/A' });
+        }
+        visitors = parsedCompanions.slice(0, 7);
+      } else if (guest) {
+        visitors = [{ name: guest, age: '', id: 'N/A' }];
+      }
+
+      if (paxParam) {
+        const paxVal = /^\d+$/.test(paxParam) ? `${paxParam} Pax` : paxParam;
+        manualPax = paxVal;
+        const paxEl = document.getElementById('inputPax');
+        if (paxEl) paxEl.value = paxVal;
+      } else {
+        manualPax = null;
+      }
+
+      renderVisitorRows();
+      if (doc === 'auth') {
+        setDocType('auth');
+      } else if (doc === 'receipt') {
+        setDocType('new_receipt');
+      }
+      updateFinancialBanner();
+      updatePreviews();
+      return true;
     }
 
+    // 21. Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('sw.js').then((reg) => {
@@ -2580,12 +2753,27 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       });
     }
 
-    // 21. Bootstrap
+    // 22. Bootstrap
     window.addEventListener('DOMContentLoaded', () => {
+      if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e, dialog) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+          let pressedOutside = false;
+          dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+          dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+        }
+      }
       preloadAssets();
       renderVisitorRows();
-      applyDatePreset('today_1n');
-      checkPwaInstallState();
+      applyDatePreset('today_1n', true);
+      applyQueryParams();
+      if (typeof location !== 'undefined' && location.hash === '#auth') {
+        setDocType('auth');
+      }
+      updatePreviewStatus();
     });
   </script>
 </body>

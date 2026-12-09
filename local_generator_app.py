@@ -4,10 +4,8 @@ Flask server for CK Transient Inn local Receipt & Authorization Image Generator.
 Provides instant live preview, smart parsing, and clipboard copy capabilities.
 """
 
-from flask import Flask, render_template, request, jsonify, send_file, send_from_directory, Response
-import io
+from flask import Flask, request, jsonify, send_from_directory, Response
 import os
-import sys
 import webbrowser
 import threading
 from pathlib import Path
@@ -31,6 +29,7 @@ def add_header(response):
     response.headers["Expires"] = "0"
     return response
 
+@app.route("/index.html")
 @app.route("/")
 def index():
     return send_from_directory(ROOT_DIR, "index.html")
@@ -107,4 +106,4 @@ if __name__ == "__main__":
     print(f"🏠 CK Transient Inn Local Generator starting on http://127.0.0.1:{port}")
     if os.environ.get("NO_BROWSER") != "1":
         threading.Timer(1.2, open_browser, args=(port,)).start()
-    app.run(host="127.0.0.1", port=port, debug=True)
+    app.run(host="127.0.0.1", port=port, debug=os.environ.get("FLASK_DEBUG") == "1")

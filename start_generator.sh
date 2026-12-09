@@ -15,11 +15,11 @@ if [ ! -d ".venv" ]; then
     echo "📦 Creating virtual environment..."
     if command -v uv &> /dev/null; then
         uv venv .venv
-        uv pip install --python .venv/bin/python flask pillow pydantic pytz python-dotenv requests
+        uv pip install --python .venv/bin/python flask pillow
     else
         python3 -m venv .venv
         .venv/bin/pip install --upgrade pip
-        .venv/bin/pip install flask pillow pydantic pytz python-dotenv requests
+        .venv/bin/pip install flask pillow
     fi
 fi
 

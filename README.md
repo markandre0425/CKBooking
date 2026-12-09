@@ -39,8 +39,10 @@ The app will automatically initialize the local Python virtual environment, inst
 ```
 
 ## Directory Structure
-- `local_generator_app.py`: Flask web server and API endpoints.
-- `local_image_engine.py`: Image generation, date math, and booking text parser.
-- `templates/generator.html`: Interactive web interface.
-- `assets/`: Image templates (`Receipt.png`, `authorization.png`).
-- `start_generator.sh` / `booking`: One-click startup scripts.
+- `index.html`: Offline-capable PWA & HTML5 Canvas image generator (`New Receipt` and `Gate Authorization`).
+- `sw.js` / `manifest.json`: Service Worker cache and PWA manifest.
+- `automation/agoda_to_calendar.gs` & `automation/README.md`: Google Apps Script for Agoda & Airbnb email → Google Calendar sync.
+- `local_generator_app.py`: Local Flask web server and `/api/*` endpoints.
+- `local_image_engine.py`: Python Pillow image rendering, date math, and chat parser.
+- `assets/`: Active templates (`New Receipt.jpeg`, `Courtyards new Authorization_pages-to-jpg-0001.jpg`) and brand logos.
+- `start_generator.sh` / `booking`: One-click local server startup scripts.
