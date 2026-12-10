@@ -95,5 +95,17 @@ class TestLocalGenerator(unittest.TestCase):
         self.assertEqual(response.mimetype, "image/png")
         self.assertTrue(len(response.data) > 100000)
 
+    def test_render_authorization_plate_only(self):
+        img = generate_auth_image({
+            "guest": "Juan Dela Cruz",
+            "checkin": "2026-04-10",
+            "checkout": "2026-04-12",
+            "vehicle_model": "",
+            "vehicle_plate": "ABC 1234",
+            "vehicle_entering": "auto",
+            "visitors": [{"name": "Juan Dela Cruz", "age": "30", "id": "Driver License"}]
+        })
+        self.assertEqual(img.size, (2550, 3900))
+
 if __name__ == "__main__":
     unittest.main()

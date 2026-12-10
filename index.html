@@ -1653,6 +1653,24 @@
       renderAuth();
     }
 
+    function setCheckoutMin(checkinStr) {
+      const checkoutEl = document.getElementById('inputCheckout');
+      if (!checkinStr || !checkoutEl) return '';
+      const dIn = new Date(checkinStr + 'T00:00:00');
+      if (isNaN(dIn)) return '';
+      const nextDay = new Date(dIn);
+      nextDay.setDate(nextDay.getDate() + 1);
+      const pad = n => String(n).padStart(2, '0');
+      const minCheckout = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
+      checkoutEl.min = minCheckout;
+      return minCheckout;
+    }
+
+    function isValidVehicleVal(val) {
+      const lower = String(val || '').trim().toLowerCase();
+      return lower !== '' && lower !== 'n/a' && lower !== 'none' && lower !== 'no';
+    }
+
     // 7. Autofit Canvas Text Drawing Helper
     function drawTextAutofit(ctx, text, x, y, fontSize, maxWidth, bold = false, fill = '#000000', bgColor = null, bgPadding = 2, italic = false) {
       if (text === undefined || text === null || text === '') return;
@@ -1714,8 +1732,8 @@
       const checkout = document.getElementById('inputCheckout').value;
       const guest = document.getElementById('inputGuest').value || 'N/A';
       const dateIssued = document.getElementById('inputDateIssued').value;
-      const amount = parseInt(document.getElementById('inputAmount').value || 0, 10);
-      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+      const amount = Math.max(0, parseInt(document.getElementById('inputAmount').value || '0', 10) || 0);
+      const dp = Math.max(0, parseInt(document.getElementById('inputDp').value || '0', 10) || 0);
       const balance = Math.max(0, amount - dp);
       const securityDeposit = document.getElementById('inputSecurityDeposit').value || 'PHP 0';
 
@@ -1765,7 +1783,10 @@
 
       // Visitors list
       const activeVisitors = visitors.filter(v => v.name.trim() !== '');
-      let list = activeVisitors.length > 0 ? activeVisitors : (guest !== 'N/A' ? [{ name: guest, age: '' }] : []);
+      const list = activeVisitors.slice();
+      if (guest && guest !== 'N/A' && !list.some(v => v.name.trim().toLowerCase() === guest.toLowerCase())) {
+        list.unshift({ name: guest, age: '' });
+      }
       const vCfg = cfg.visitorList;
       for (let i = 0; i < Math.min(list.length, vCfg.maxRows); i++) {
         const rowY = vCfg.startPos[1] + (i * vCfg.yStep);
@@ -1787,6 +1808,7 @@
 
       ctx.drawImage(authImg, 0, 0);
 
+      const dateIssued = document.getElementById('inputDateIssued').value;
       const checkin = document.getElementById('inputCheckin').value;
       const checkout = document.getElementById('inputCheckout').value;
       const guest = document.getElementById('inputGuest').value;
@@ -1804,7 +1826,7 @@
       const sec5 = cfg.section_5_signatures;
 
       // ── Section 1: Lead Guest Information ──
-      drawTextAutofit(ctx, getManilaDateFormatted(), sec1.date_of_application.pos[0], sec1.date_of_application.pos[1], cfg.fontSize);
+      drawTextAutofit(ctx, formatDate(dateIssued) || getManilaDateFormatted(), sec1.date_of_application.pos[0], sec1.date_of_application.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, "4-224", sec1.bldg_unit_no.pos[0], sec1.bldg_unit_no.pos[1], cfg.fontSize);
       drawTextAutofit(ctx, mainGuest, sec1.lead_guest_name.pos[0], sec1.lead_guest_name.pos[1], 60, sec1.lead_guest_name.maxWidth, false);
       if (contactVal) {
@@ -1844,16 +1866,16 @@
       } else if (vehEnteringOpt === 'no') {
         hasVehicle = false;
       } else {
-        hasVehicle = Boolean(vehicleModel && vehicleModel.toLowerCase() !== 'n/a' && vehicleModel.toLowerCase() !== 'none' && vehicleModel.trim() !== '');
+        hasVehicle = isValidVehicleVal(vehicleModel) || isValidVehicleVal(vehiclePlate);
       }
 
       ctx.font = `bold ${cfg.checkFontSize}px ${cfg.fontFamily}`;
       if (hasVehicle) {
         ctx.fillText('X', sec3.vehicle_entering_yes.pos[0], sec3.vehicle_entering_yes.pos[1]);
-        if (vehicleModel && vehicleModel.toLowerCase() !== 'n/a' && vehicleModel.toLowerCase() !== 'none') {
+        if (isValidVehicleVal(vehicleModel)) {
           drawTextAutofit(ctx, vehicleModel, sec3.vehicle_type_model.pos[0], sec3.vehicle_type_model.pos[1], cfg.fontSize, sec3.vehicle_type_model.maxWidth);
         }
-        if (vehiclePlate && vehiclePlate.toLowerCase() !== 'n/a' && vehiclePlate.toLowerCase() !== 'none') {
+        if (isValidVehicleVal(vehiclePlate)) {
           drawTextAutofit(ctx, vehiclePlate, sec3.plate_no.pos[0], sec3.plate_no.pos[1], cfg.boldFontSize, sec3.plate_no.maxWidth);
         }
       } else {
@@ -1968,6 +1990,8 @@
       if (visitors.length < 7) {
         visitors.push({ name: '', age: '', id: '' });
         renderVisitorRows();
+      } else {
+        showToast('Maximum 7 guests reached');
       }
     }
 
@@ -2018,7 +2042,7 @@
         parsedAmount = parseInt(amountMatch[1].replace(/,/g, ''), 10);
       }
 
-      const vehicleMatch = rawText.match(/^(?:vehicle|car|plate|model)\s*(?::|\s)\s*([^\n]+)/im);
+      const vehicleMatch = rawText.match(/^(?:vehicle|car|model)\s*(?::|\s)\s*([^\n]+)/im);
       if (vehicleMatch) {
         const vText = vehicleMatch[1].trim();
         if (vText.includes(' - ')) {
@@ -2028,6 +2052,10 @@
         } else {
           parsedVehicleModel = vText;
         }
+      }
+      const plateMatch = rawText.match(/^plate(?:\s*(?:no\.?|number))?\s*(?::|\s)\s*([^\n]+)/im);
+      if (plateMatch) {
+        parsedVehiclePlate = plateMatch[1].trim();
       }
 
       // Guest / Visitor parsing
@@ -2076,8 +2104,15 @@
       if (document.getElementById('inputContact')) {
         document.getElementById('inputContact').value = parsedContact;
       }
-      if (parsedCheckin) document.getElementById('inputCheckin').value = parsedCheckin;
+      if (parsedCheckin) {
+        document.getElementById('inputCheckin').value = parsedCheckin;
+        setCheckoutMin(parsedCheckin);
+      }
       if (parsedCheckout) document.getElementById('inputCheckout').value = parsedCheckout;
+      if (parsedCheckin || parsedCheckout) {
+        const presetEl = document.getElementById('selectDatePreset');
+        if (presetEl) presetEl.value = 'custom';
+      }
       document.getElementById('inputVehicleModel').value = parsedVehicleModel;
       document.getElementById('inputVehiclePlate').value = parsedVehiclePlate;
       if (document.getElementById('selectVehicleEntering')) {
@@ -2215,8 +2250,7 @@
         }
       } else if (presetKey === 'next_weekend') {
         const day = now.getDay();
-        let daysToNextFri = (5 - day + 7) % 7;
-        if (daysToNextFri === 0) daysToNextFri = 7;
+        const daysToNextFri = day === 6 ? 6 : (day === 0 ? 12 : (5 - day) + 7);
         checkinDate = addDays(now, daysToNextFri);
         checkoutDate = addDays(checkinDate, 2); // Fri to Sun (2 nights)
       }
@@ -2236,11 +2270,11 @@
     function updateFinancialBanner() {
       const checkin = document.getElementById('inputCheckin').value;
       const checkout = document.getElementById('inputCheckout').value;
-      const dp = parseInt(document.getElementById('inputDp').value || 0, 10);
+      const dp = Math.max(0, parseInt(document.getElementById('inputDp').value || '0', 10) || 0);
       const stay = calculateStay(checkin, checkout, dp);
 
-      const manualAmount = parseInt(document.getElementById('inputAmount').value, 10);
-      const finalTotal = !isNaN(manualAmount) && manualAmount > 0 ? manualAmount : stay.totalAmount;
+      const parsedAmount = parseInt(document.getElementById('inputAmount').value || '0', 10);
+      const finalTotal = !isNaN(parsedAmount) ? Math.max(0, parsedAmount) : 0;
       const finalBalance = Math.max(0, finalTotal - dp);
 
       document.getElementById('statNights').textContent = stay.nights;
@@ -2263,19 +2297,9 @@
       const checkinEl = document.getElementById('inputCheckin');
       const checkoutEl = document.getElementById('inputCheckout');
 
-      if (checkinEl.value) {
-        const dIn = new Date(checkinEl.value + 'T00:00:00');
-        if (!isNaN(dIn)) {
-          const nextDay = new Date(dIn);
-          nextDay.setDate(nextDay.getDate() + 1);
-          const pad = n => String(n).padStart(2, '0');
-          const minCheckout = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
-          checkoutEl.min = minCheckout;
-
-          if (checkoutEl.value && checkoutEl.value <= checkinEl.value) {
-            checkoutEl.value = minCheckout;
-          }
-        }
+      const minCheckout = setCheckoutMin(checkinEl.value);
+      if (minCheckout && checkoutEl.value && checkoutEl.value <= checkinEl.value) {
+        checkoutEl.value = minCheckout;
       }
 
       const checkin = checkinEl.value;
@@ -2337,6 +2361,8 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       if (document.getElementById('inputContact')) document.getElementById('inputContact').value = '';
       if (document.getElementById('selectVehicleEntering')) document.getElementById('selectVehicleEntering').value = 'auto';
       if (document.getElementById('selectPetAccompanying')) document.getElementById('selectPetAccompanying').value = 'no';
+      if (document.getElementById('selectPetType')) document.getElementById('selectPetType').value = 'dog';
+      if (document.getElementById('inputPetCount')) document.getElementById('inputPetCount').value = '1';
       if (document.getElementById('groupPetType')) document.getElementById('groupPetType').style.display = 'none';
       if (document.getElementById('groupPetCount')) document.getElementById('groupPetCount').style.display = 'none';
       document.getElementById('inputVehicleModel').value = '';
@@ -2546,11 +2572,13 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
     }
 
     // 19. Toast Notification
+    let toastTimer = null;
     function showToast(message) {
       const toast = document.getElementById('toast');
       document.getElementById('toastMessage').textContent = message;
       toast.classList.add('show');
-      setTimeout(() => {
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
         toast.classList.remove('show');
       }, 2500);
     }
@@ -2570,8 +2598,9 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       const checkout = val('inputCheckout');
       const amount = val('inputAmount');
       const dp = val('inputDp');
-      const vehicle = val('inputVehicleModel');
-      const plate = val('inputVehiclePlate');
+      const vehEnteringOpt = val('selectVehicleEntering') || 'auto';
+      const vehicle = vehEnteringOpt === 'no' ? '' : val('inputVehicleModel');
+      const plate = vehEnteringOpt === 'no' ? '' : val('inputVehiclePlate');
 
       if (guest) params.set('guest', guest);
       if (contact) params.set('contact', contact);
@@ -2579,8 +2608,8 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       if (checkout) params.set('checkout', checkout);
       if (amount) params.set('amount', amount);
       if (dp && dp !== '0') params.set('dp', dp);
-      if (vehicle) params.set('vehicle', vehicle);
-      if (plate) params.set('plate', plate);
+      if (isValidVehicleVal(vehicle)) params.set('vehicle', vehicle);
+      if (isValidVehicleVal(plate)) params.set('plate', plate);
 
       const compList = visitors
         .filter((v) => v.name && v.name.trim())
@@ -2605,10 +2634,11 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       const contact = val('inputContact');
       const checkin = val('inputCheckin');
       const checkout = val('inputCheckout');
+      const vehEnteringOpt = val('selectVehicleEntering') || 'auto';
       const vehicle = val('inputVehicleModel');
       const plate = val('inputVehiclePlate');
-      const amount = parseInt(val('inputAmount') || '0', 10) || 0;
-      const dp = parseInt(val('inputDp') || '0', 10) || 0;
+      const amount = Math.max(0, parseInt(val('inputAmount') || '0', 10) || 0);
+      const dp = Math.max(0, parseInt(val('inputDp') || '0', 10) || 0);
       const balance = Math.max(0, amount - dp);
 
       const namedVisitors = visitors.filter((v) => v.name && v.name.trim());
@@ -2619,9 +2649,14 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
         guestSummary = `${guest}; ${guestSummary}`;
       }
 
-      const vehicleStr = vehicle
-        ? (plate && plate.toLowerCase() !== 'n/a' ? `${vehicle} - ${plate}` : vehicle)
-        : 'Not provided';
+      let vehicleStr = 'Not provided';
+      if (vehEnteringOpt !== 'no') {
+        const hasModel = isValidVehicleVal(vehicle);
+        const hasPlate = isValidVehicleVal(plate);
+        if (hasModel && hasPlate) vehicleStr = `${vehicle} - ${plate}`;
+        else if (hasModel) vehicleStr = vehicle;
+        else if (hasPlate) vehicleStr = `Plate: ${plate}`;
+      }
       const deepLink = buildBookingDeepLink();
 
       const details = [
@@ -2691,13 +2726,7 @@ Companions: Maria Dela Cruz (28) Passport, Pedro Dela Cruz (5) N/A`;
       const checkoutEl = document.getElementById('inputCheckout');
       if (checkin) {
         document.getElementById('inputCheckin').value = checkin;
-        const dIn = new Date(checkin + 'T00:00:00');
-        if (!isNaN(dIn) && checkoutEl) {
-          const nextDay = new Date(dIn);
-          nextDay.setDate(nextDay.getDate() + 1);
-          const pad = n => String(n).padStart(2, '0');
-          checkoutEl.min = `${nextDay.getFullYear()}-${pad(nextDay.getMonth() + 1)}-${pad(nextDay.getDate())}`;
-        }
+        setCheckoutMin(checkin);
       }
       if (checkout && checkoutEl) checkoutEl.value = checkout;
       if (checkin || checkout) {

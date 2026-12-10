@@ -739,7 +739,9 @@ def generate_auth_image(data: Dict[str, Any]) -> Image.Image:
     elif veh_entering_opt == "no":
         has_vehicle = False
     else:
-        has_vehicle = bool(v_model and v_model.lower() not in ["n/a", "none", "no", ""] and v_model.strip())
+        has_model = bool(v_model and v_model.lower() not in ["n/a", "none", "no", ""] and v_model.strip())
+        has_plate = bool(v_plate and v_plate.lower() not in ["n/a", "none", "no", ""] and v_plate.strip())
+        has_vehicle = has_model or has_plate
 
     if has_vehicle:
         draw.text(sec3_cfg["vehicle_entering_yes"]["pos"], "X", fill="black", font=check_font)

@@ -44,6 +44,7 @@ function loadAppContext({ fakeNowIso = null } = {}) {
       toDataURL() {
         return 'data:image/png;base64,test';
       },
+      _drawn: [],
       classList: {
         _set: new Set(),
         add(c) { this._set.add(c); },
@@ -60,8 +61,8 @@ function loadAppContext({ fakeNowIso = null } = {}) {
           font: '',
           fillStyle: '',
           textBaseline: '',
-          drawImage() {},
-          fillText() {},
+          drawImage() { el._drawn.length = 0; },
+          fillText(t, x, y) { el._drawn.push({ t, x, y }); },
           fillRect() {},
           measureText: () => ({ width: 50 })
         };
@@ -112,6 +113,7 @@ function loadAppContext({ fakeNowIso = null } = {}) {
     isNaN,
     URLSearchParams,
     setTimeout: () => 0,
+    clearTimeout: () => {},
     Image: class {
       constructor() {
         this.naturalWidth = 2550;
@@ -311,4 +313,81 @@ test('showImageViewerModal and hideImageViewerModal toggle native dialog state',
 
   sandbox.hideImageViewerModal();
   assert.equal(modal.open, false);
+});
+
+test('plate-only entry, Vehicle Entering = no, and separate Vehicle/Plate parsing stay consistent', () => {
+  const { sandbox, getEl } = loadAppContext();
+  getEl('inputGuest').value = 'Juan Dela Cruz';
+  getEl('inputCheckin').value = '2026-06-10';
+  getEl('inputCheckout').value = '2026-06-12';
+  getEl('inputVehicleModel').value = '';
+  getEl('inputVehiclePlate').value = 'ABC 1234';
+  getEl('selectVehicleEntering').value = 'auto';
+
+  sandbox.renderAuth();
+  const authDrawn = getEl('authCanvas')._drawn;
+  assert.ok(authDrawn.some((d) => d.t === 'X' && d.x === 675 && d.y === 1430));
+  assert.ok(authDrawn.some((d) => d.t === 'ABC 1234'));
+
+  const calUrl = new URL(sandbox.buildGoogleCalendarUrl());
+  assert.match(calUrl.searchParams.get('details'), /Vehicle: Plate: ABC 1234/);
+  assert.match(sandbox.buildBookingDeepLink(), /plate=ABC\+1234/);
+
+  getEl('selectVehicleEntering').value = 'no';
+  getEl('inputVehicleModel').value = 'Toyota Vios';
+  const calNo = new URL(sandbox.buildGoogleCalendarUrl());
+  assert.match(calNo.searchParams.get('details'), /Vehicle: Not provided/);
+  assert.doesNotMatch(sandbox.buildBookingDeepLink(), /vehicle=|plate=/);
+
+  getEl('chatInput').value = 'Guest: Ana\nVehicle: Honda City\nPlate No.: NGA 4567';
+  sandbox.parseChatText();
+  assert.equal(getEl('inputVehicleModel').value, 'Honda City');
+  assert.equal(getEl('inputVehiclePlate').value, 'NGA 4567');
+
+  getEl('chatInput').value = 'Guest: Ben\nPlate: XYZ 7890';
+  sandbox.parseChatText();
+  assert.equal(getEl('inputVehicleModel').value, '');
+  assert.equal(getEl('inputVehiclePlate').value, 'XYZ 7890');
+});
+
+test('next_weekend is always distinct from this_weekend across days of week', () => {
+  for (const iso of ['2026-12-10T10:00:00+08:00', '2026-05-09T10:00:00+08:00', '2026-05-10T10:00:00+08:00']) {
+    const { sandbox, getEl } = loadAppContext({ fakeNowIso: iso });
+    sandbox.applyDatePreset('this_weekend');
+    const twIn = getEl('inputCheckin').value;
+    sandbox.applyDatePreset('next_weekend');
+    const nwIn = getEl('inputCheckin').value;
+    assert.notEqual(twIn, nwIn, `Collision on ${iso}`);
+    assert.ok(nwIn > twIn, `Expected ${nwIn} > ${twIn} on ${iso}`);
+  }
+});
+
+test('renderAuth uses inputDateIssued, parseChatText syncs preset/min, clearForm resets pet fields, and Receipt aligns with Amount & Visitors', () => {
+  const { sandbox, getEl } = loadAppContext();
+  getEl('inputDateIssued').value = '2026-11-20';
+  sandbox.renderAuth();
+  assert.ok(getEl('authCanvas')._drawn.some((d) => d.t === 'November 20, 2026'));
+
+  getEl('chatInput').value = 'Guest: Maria Santos\nDates: 2026-05-10 to 2026-05-12';
+  sandbox.parseChatText();
+  assert.equal(getEl('selectDatePreset').value, 'custom');
+  assert.equal(getEl('inputCheckout').min, '2026-05-11');
+
+  getEl('selectPetType').value = 'cat';
+  getEl('inputPetCount').value = '3';
+  sandbox.clearForm();
+  assert.equal(getEl('selectPetType').value, 'dog');
+  assert.equal(getEl('inputPetCount').value, '1');
+
+  getEl('inputAmount').value = '';
+  sandbox.updateFinancialBanner();
+  assert.equal(getEl('statTotal').textContent, '₱0');
+
+  getEl('inputGuest').value = 'Primary Lead';
+  sandbox.onVisitorChange(0, 'name', 'Companion One');
+  sandbox.onVisitorChange(0, 'age', '25');
+  sandbox.renderNewReceipt();
+  const recDrawn = getEl('newReceiptCanvas')._drawn;
+  assert.ok(recDrawn.some((d) => d.t === 'Primary Lead' && d.y === 715));
+  assert.ok(recDrawn.some((d) => d.t === 'Companion One' && d.y === 737));
 });
